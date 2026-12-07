@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "core_version": "1.0.0",
+  "skills": {
+    "tsuzuri": {
+      "display_version": "1.1.2",
+      "version_detection": "sha256",
+      "source_dir": "vendor/tsuzuri",
+      "entry_file": "scripts/tsuzuri.py",
+      "canonical_files": {
+        "SKILL.md": "b104aeb13b08abf5b0f6f58290a94f3c5a1968410c05e8f0517215173e78013a",
+        "scripts/tsuzuri.py": "eb2c4ab8d38f0b39b5961d497e348caf8c35e93b174dc8959950533fa5943a1c"
+      },
+      "known_obsolete_hashes": {
+        "SKILL.md": [
+          "605f80b23cca0d2623f4c14b938d4a007f74974feb3ebaf99f948a686a00e4d8"
+        ],
+        "scripts/tsuzuri.py": [
+          "9423d1276145815a8a3357a83f197a7baa026897af9091feab4e55b79ce1e4f3"
+        ]
+      }
+    },
+    "yomiyasu": {
+      "display_version": "3.4.1",
+      "min_semver": "3.4.1",
+      "version_detection": "frontmatter_semver_and_sha256",
+      "source_dir": "vendor/yomiyasu",
+      "entry_file": "scripts/yomiyasu_lint.py",
+      "canonical_files": {
+        "SKILL.md": "e12341e6a5ca956be2589cfcd5fa5675913add02ddd168c5d5cd04f0b22fb709",
+        "scripts/yomiyasu_lint.py": "d536a6d2256c559e60ab4ca237eb9f6ac34f277e5b5c284bd5640b9c39171b53"
+      },
+      "known_obsolete_semvers": [
+        "3.4.0",
+        "3.3.0"
+      ],
+      "known_obsolete_hashes": {
+        "SKILL.md": [
+          "ba1d3b97c8be72197657aed989f72e470cbd51e2165003a402770ba341ede44b"
+        ],
+        "scripts/yomiyasu_lint.py": [
+          "02b2c69969dcc7cb6e368f19ff617a8603b50b0a387d9ebc96796d4def5ecec9"
+        ]
+      }
+    }
+  }
+}

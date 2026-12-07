@@ -1,0 +1,24 @@
+# 奨学金申請書・小論文用プロファイル（japanese-scholarship-writing）
+# 対応形式：UTF-8 の Markdown / テキスト（.md, .txt 等）および Word（.docx）。
+# 未対応形式は skip → PARTIAL、壊れた .docx は ERROR になります。
+
+[[check]]
+id = "text.style"
+required = true
+fail_on = "error"
+extra_rules = "rules/scholarship_style.toml"
+
+[[check]]
+id = "text.fact_preservation"
+required = true
+fail_on = "error"
+escalation_checks = true
+escalation_error_codes = [
+  "causal_hedge",
+  "measurement_temporal",
+  "conditional_change",
+  "policy_tense",
+  "project_tense",
+]
+ai_note_check = true
+exclude_sections = ["生成AI"]

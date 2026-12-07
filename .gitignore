@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Local Agent Core config and state
+.agent-core/
+.work/
+.env
+.env.*
+
+# Personal / confidential data guard (§4.7)
+# Fixtures are explicitly excluded from this ignore rule
+*.docx
+*.pdf
+*.xlsx
+!tests/fixtures/**/*.docx
+!tests/fixtures/**/*.pdf
+!tests/fixtures/**/*.xlsx
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

@@ -1,0 +1,355 @@
+# text.style 共通ルール（WP-B）
+#
+# 振り分け基準（設計書 §4.5）：
+#   - 実験レポート版 style_audit.py と奨学金版 draft_audit.py の両方にあり、
+#     どの用途でも同じ判断になる規則だけをここに置く。重大度は既存版と同じ。
+#   - 片方にしかない規則、用途で判断が変わる規則は rules/*.toml（extra_rules）へ。
+#   - 両版で正規表現が違う規則は「両方が一致する範囲（狭い方）」をここに置き、
+#     広い方は該当用途の extra_rules で同じ id を定義して差し替える。
+#   - 迷う規則は warning。「より厳しい方」は採用しない。
+#
+# 書式：
+#   kind = "pattern"  : 正規表現。scope = "body"（本文・表セル・箇条書き・引用）
+#                       / "heading"（見出し文字列）/ "all"（本文＋見出し）
+#                       / "raw"（除外節も含む全行）
+#   kind = "builtin"  : 文書全体・節単位の規則（agent_core/checks/text_style.py の BUILTINS）
+#   extra_rules で同じ id を定義すると、その規則は差し替えられる。
+
+version = 1
+
+[segmentation]
+# 見出しにこの語を含む節は検査しない（次の H1 または別の対象見出しまで）。
+exclude_sections = ["参考文献", "引用文献", "確認事項", "チェックリスト", "作業メモ"]
+
+# ---------------------------------------------------------------- AI 目線（両版 FAIL・同一）
+
+[[rule]]
+id = "ai_perspective.excerpt_only"
+kind = "pattern"
+scope = "body"
+severity = "error"
+pattern = '抜粋しか(?:見て|確認して|読んで)おらず|抜粋(?:のみ|だけ)を確認'
+message = "書き手の視座に反する AI 目線表現（抜粋しか見ていない）"
+
+[[rule]]
+id = "ai_perspective.self_ignorance"
+kind = "pattern"
+scope = "body"
+severity = "error"
+pattern = '(?:筆者が|自分が|私が).{0,18}(?:見聞きした|体験した|経験した|行った).{0,14}(?:未確認|確認できていない|分かっていない)'
+message = "書き手の視座に反する AI 目線表現（自分の体験を未確認と書いている）"
+
+# ---------------------------------------------------------------- AI 目線（両版 WARN）
+
+[[rule]]
+id = "ai_perspective.hand_not_known"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '手元では分かっておらず|まだ追えていない|確認しきれていない'
+message = "防衛的 AI 語・外部観察者調の疑い"
+
+[[rule]]
+id = "ai_perspective.observer_timeline"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '確認できている時系列をたどると|確認できた事実を分け'
+message = "防衛的 AI 語・外部観察者調の疑い"
+
+# 両版の共通部分（奨学金・実験共通。実験版は「手元のデータ／CSV」も含むため lab 側で差し替え）。
+[[rule]]
+id = "ai_perspective.defensive_auditor_ese"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '記録から(?:は)?確認でき(?:ておらず|ていない|なかった)|(?:提供)?資料から(?:は)?読み取れ(?:ず|ない)|履歴から(?:は)?たどれ(?:ず|ない)|確認した範囲(?:では|には)見当たら(?:ず|なかった)|手元の記録から(?:は)?確認でき(?:ておらず|ていない|なかった)'
+message = "防衛的 AI 語・外部観察者調の疑い"
+
+[[rule]]
+id = "ai_perspective.unconfirmed_dump"
+kind = "builtin"
+builtin = "unconfirmed_dump"
+severity = "warning"
+pattern = '未確認|未検証|確認できていない|追えていない|分かっておらず'
+threshold = 2
+message = "節内に未確認・追えていない等の表現が集中している"
+
+[[rule]]
+id = "ai_perspective.meta_stance_heading"
+kind = "pattern"
+scope = "heading"
+severity = "warning"
+pattern = '事実確認の立場|本(?:稿|レポート)の対象と事実確認'
+message = "AI 防衛的な立場宣言の見出し"
+
+# ---------------------------------------------------------------- 見出し・ダッシュ（両版 WARN）
+
+[[rule]]
+id = "ai_slop.slide_heading_dash"
+kind = "pattern"
+scope = "heading"
+severity = "warning"
+pattern = '――|──|―.*―'
+message = "見出しにダッシュ（――）が使われている"
+
+[[rule]]
+id = "ai_slop.slide_heading_pattern"
+kind = "pattern"
+scope = "heading"
+severity = "warning"
+pattern = '「[^」]+」から「[^」]+」へ|との接続$'
+message = "スライド調の見出し表現"
+
+[[rule]]
+id = "ai_slop.colon_headings"
+kind = "builtin"
+builtin = "colon_headings"
+severity = "warning"
+threshold = 2
+message = "見出しでコロン（：）形式が連続している"
+
+[[rule]]
+id = "ai_slop.em_dash_overuse"
+kind = "builtin"
+builtin = "em_dash_overuse"
+severity = "warning"
+threshold = 2
+message = "本文中でダッシュ（――）が多用されている"
+
+# ---------------------------------------------------------------- 監査官調（両版 WARN）
+
+[[rule]]
+id = "auditor.excerpt_disclaimer"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '確認した抜粋では'
+message = "監査官調・ルール漏れ表現の疑い"
+
+[[rule]]
+id = "auditor.unconfirmed_meta"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '現時点で未確認|未確認事項が残'
+message = "監査官調・ルール漏れ表現の疑い"
+
+[[rule]]
+id = "auditor.rule_echo"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '推測で補(?:わ|うことは避け)'
+message = "監査官調・ルール漏れ表現の疑い"
+
+[[rule]]
+id = "auditor.limitation_template"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '確認できていないため制約がある'
+message = "監査官調・ルール漏れ表現の疑い"
+
+# ---------------------------------------------------------------- AI 定型句（両版 WARN・同一）
+
+[[rule]]
+id = "ai_slop.mie_tekitano"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = 'から見えてきたのは.{0,50}ということである'
+message = "AI 定型表現の疑い"
+
+[[rule]]
+id = "ai_slop.osaetsutsu"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = 'を抑えつつ'
+message = "AI 定型表現の疑い"
+
+[[rule]]
+id = "ai_slop.sono_mono"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = 'そのものではなく'
+message = "AI 定型表現の疑い"
+
+[[rule]]
+id = "ai_slop.yoyaku_suruto"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '内容を要約すると'
+message = "AI 定型表現の疑い"
+
+[[rule]]
+id = "ai_slop.kekkyoku"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '結局のところ'
+message = "AI 定型表現の疑い"
+
+[[rule]]
+id = "ai_slop.point_ninaru"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = 'がポイントになる'
+message = "AI 定型表現の疑い"
+
+[[rule]]
+id = "ai_slop.dodai_toto"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '土台が整う'
+message = "AI 定型表現の疑い"
+
+[[rule]]
+id = "ai_slop.kanou_dearu"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = 'することが可能である'
+message = "AI 定型表現の疑い"
+
+[[rule]]
+id = "ai_slop.toiu_koto"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = 'ということができる'
+message = "AI 定型表現の疑い"
+
+# ---------------------------------------------------------------- メタ構成案内（両版 WARN）
+
+# 両版の共通部分（実験版の式：後ろに「述べ／示し／説明し／整理し」が続く場合）。
+# 奨学金版は「第N章では」だけで検出するため scholarship 側で差し替え。
+[[rule]]
+id = "ai_slop.meta.chapter_plan"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '第[0-9０-９一二三四五]+章では.{0,30}(?:述べ|示し|説明し|整理し)'
+message = "過剰なメタ構成案内の疑い"
+
+# 両版の共通部分（奨学金版の式）。実験版は「確認していく／整理していく」も含むため lab 側で差し替え。
+[[rule]]
+id = "ai_slop.meta.follow_below"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '以下では.{0,25}見ていく'
+message = "過剰なメタ構成案内の疑い"
+
+[[rule]]
+id = "ai_slop.meta.next_chapter"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '次章では'
+message = "過剰なメタ構成案内の疑い"
+
+[[rule]]
+id = "ai_slop.meta.kantan_setsumei"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '簡単に説明しておく'
+message = "過剰なメタ構成案内の疑い"
+
+# ---------------------------------------------------------------- 文のリズム（両版 WARN）
+
+[[rule]]
+id = "rhythm.repeated_ending"
+kind = "builtin"
+builtin = "repeated_ending"
+severity = "warning"
+run = 3
+message = "同じ文末が 3 文連続している"
+
+# 両版の共通部分（奨学金版の接続詞と読点）。実験版は「したがって」と「，」も含むため lab 側で差し替え。
+[[rule]]
+id = "rhythm.connective_run"
+kind = "builtin"
+builtin = "connective_run"
+severity = "warning"
+pattern = '^(?:また|さらに|一方で|このように|そのため)[、,]'
+run = 3
+message = "文頭接続詞が 3 文連続している"
+
+[[rule]]
+id = "rhythm.mixed_register"
+kind = "builtin"
+builtin = "mixed_register"
+severity = "warning"
+message = "本文中に「です・ます調」と「だ・である調」が混在している"
+
+# ---------------------------------------------------------------- yomiyasu_lint 共通辞書導出定義（SSOT・13 ラベル後方互換）
+# writing/words/flag-patterns.common.txt はこの [[yomiyasu_export]] から決定論的に導出する。
+# 1:N 分割（yomiyasu 複雑度上限 512 回避）や主語なし警告のように rule.pattern と異なる場合のみ pattern を明示する。
+
+[[yomiyasu_export]]
+label = "AI目線_抜粋限定"
+rule_ids = ["ai_perspective.excerpt_only"]
+pattern = '抜粋しか(?:見て|確認して|読んで)おらず'
+
+[[yomiyasu_export]]
+label = "AI目線_抜粋のみ"
+rule_ids = ["ai_perspective.excerpt_only"]
+pattern = '抜粋(?:のみ|だけ)を確認'
+
+[[yomiyasu_export]]
+label = "AI目線_抜粋確認"
+rule_ids = ["auditor.excerpt_disclaimer"]
+
+[[yomiyasu_export]]
+label = "AI目線_手元不明"
+rule_ids = ["ai_perspective.hand_not_known"]
+
+[[yomiyasu_export]]
+label = "AI目線_未確認表現"
+rule_ids = ["auditor.unconfirmed_meta", "auditor.rule_echo", "auditor.limitation_template"]
+pattern = '現時点で未確認|推測で補(?:わ|うことは避け)|確認できていないため制約がある'
+
+[[yomiyasu_export]]
+label = "AI目線_時系列傍観"
+rule_ids = ["ai_perspective.observer_timeline"]
+
+[[yomiyasu_export]]
+label = "AI目線_立場宣言"
+rule_ids = ["ai_perspective.meta_stance_heading"]
+
+[[yomiyasu_export]]
+label = "AI目線_自己未確認_見聞き"
+rule_ids = ["ai_perspective.self_ignorance"]
+pattern = '見聞きした.{0,10}(?:未確認|確認できていない|分かっていない)'
+
+[[yomiyasu_export]]
+label = "AI目線_自己未確認_体験"
+rule_ids = ["ai_perspective.self_ignorance"]
+pattern = '(?:体験|経験|実施)した.{0,10}(?:未確認|確認できていない)'
+
+[[yomiyasu_export]]
+label = "AI防衛語_記録確認"
+rule_ids = ["ai_perspective.defensive_auditor_ese"]
+pattern = '記録から(?:は)?確認でき(?:ておらず|ていない|なかった)'
+
+[[yomiyasu_export]]
+label = "AI防衛語_資料読取"
+rule_ids = ["ai_perspective.defensive_auditor_ese"]
+pattern = '(?:提供)?資料から(?:は)?読み取れ(?:ず|ない)'
+
+[[yomiyasu_export]]
+label = "AI防衛語_履歴追跡"
+rule_ids = ["ai_perspective.defensive_auditor_ese"]
+pattern = '履歴から(?:は)?たどれ(?:ず|ない)'
+
+[[yomiyasu_export]]
+label = "AI防衛語_確認範囲"
+rule_ids = ["ai_perspective.defensive_auditor_ese"]
+pattern = '確認した範囲(?:では|には)見当たら(?:ず|なかった)'

@@ -1,0 +1,15 @@
+# 実験レポート用プロファイル（lab-report-workflow）
+# 対応形式：UTF-8 の Markdown / テキスト（.md, .txt 等）および Word（.docx）。
+# 未対応形式は skip → PARTIAL、壊れた .docx は ERROR になります。
+
+[[check]]
+id = "text.style"
+required = true
+fail_on = "error"
+extra_rules = "rules/lab_report_style.toml"
+
+[[check]]
+id = "text.fact_preservation"
+required = true
+fail_on = "error"
+strict_refs = true

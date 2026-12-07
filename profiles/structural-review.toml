@@ -1,0 +1,17 @@
+# 構造審査書用プロファイル（structural-review-workflow）
+# 用途固有の追加ルールは未作成のため、共通ルールのみで検査します。
+# 対応形式：UTF-8 の Markdown / テキスト（.md, .txt 等）および Word（.docx）。
+# 未対応形式は skip → PARTIAL、壊れた .docx は ERROR になります。
+# 安全性境界：本プロファイルの機械検査 PASS（文体・数値変更未検出）は、
+# 構造安全性・荷重条件・安全率・審査要求充足の技術的保証ではありません。
+# 力学検算・出典台帳・2 軸評価は構造審査書スキル側の責務です。
+
+[[check]]
+id = "text.style"
+required = true
+fail_on = "error"
+
+[[check]]
+id = "text.fact_preservation"
+required = true
+fail_on = "error"

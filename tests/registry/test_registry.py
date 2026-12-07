@@ -1,0 +1,131 @@
+import hashlib
+import json
+import subprocess
+
+import pytest
+
+from agent_core.cli import main
+from agent_core.registry import tree_hash
+
+
+def git(path, *args):
+    return subprocess.check_output(["git", "-C", str(path), *args], text=True, encoding="utf-8").strip()
+
+
+@pytest.fixture
+def setup(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    source.mkdir()
+    git(source, "init")
+    git(source, "config", "core.autocrlf", "false")
+    git(source, "config", "user.name", "Fixture")
+    git(source, "config", "user.email", "fixture@example.invalid")
+    skill = source / "SKILL.md"
+    skill.write_text("---\nname: sample\nversion: '1.0'\n---\n", encoding="utf-8")
+    git(source, "add", "SKILL.md")
+    git(source, "commit", "-m", "Fixture")
+    home = tmp_path / "home"
+    target = tmp_path / "target"
+    config = tmp_path / "config.toml"
+    config.write_text(f'[vars]\nSRC = "{source.as_posix()}"\n[targets]\ncodex = "{target.as_posix()}"\n', encoding="utf-8")
+    monkeypatch.setenv("AGENT_CORE_HOME", str(home))
+    monkeypatch.setattr("agent_core.registry.find_repo_root", lambda: tmp_path)
+    registry = tmp_path / "registry.toml"
+    registry.write_text('[[skill]]\nname = "sample"\nsource = "${SRC}"\ninstall = "copy"\ntargets = ["codex"]\n', encoding="utf-8")
+    return source, target, home, config, registry
+
+
+def run(setup, *args):
+    return main(["skills", *args, "--config", str(setup[3])])
+
+
+def snapshot(path):
+    return {p.relative_to(path).as_posix(): p.read_bytes() if p.is_file() else None
+            for p in path.rglob("*")}
+
+
+def state(setup, capsys):
+    capsys.readouterr()
+    run(setup, "status", "--json")
+    return json.loads(capsys.readouterr().out)[0]["status"]
+
+
+def test_sync_lifecycle(setup, capsys):
+    source, target, home, config, registry = setup
+    assert state(setup, capsys) == "unlocked"
+    assert run(setup, "lock") == 0
+    assert state(setup, capsys) == "missing"
+    installed = target / "sample"
+    installed.mkdir(parents=True)
+    (installed / "previous.txt").write_bytes(b"old")
+    assert state(setup, capsys) == "outdated"
+    initial = snapshot(target)
+    (source / "SKILL.md").write_bytes(b"dirty")
+    assert run(setup, "sync") == 0
+    assert snapshot(target) == initial
+    assert not home.exists()
+    assert run(setup, "sync", "--apply") == 0
+    assert state(setup, capsys) == "up_to_date"
+    assert (installed / "SKILL.md").read_bytes() != b"dirty"
+    assert tree_hash(installed) in (home / "state.json").read_text(encoding="utf-8")
+    (installed / "note").write_bytes(b"local")
+    assert state(setup, capsys) == "modified_locally"
+    assert run(setup, "sync", "--apply") == 1
+    assert (installed / "note").read_bytes() == b"local"
+    assert run(setup, "rollback", "sample", "--target", "codex") == 0
+    assert snapshot(target) == initial
+    source.rename(source.with_name("moved"))
+    assert state(setup, capsys) == "source_missing"
+
+
+def test_dirty_lock(setup):
+    source = setup[0]
+    (source / "untracked").write_bytes(b"fixture")
+    assert run(setup, "lock") == 1
+    assert run(setup, "lock", "--allow-dirty") == 0
+    lock = setup[3].with_name("registry.lock.toml").read_text(encoding="utf-8")
+    assert 'commit = ""' in lock
+    assert tree_hash(source) in lock
+
+
+@pytest.mark.parametrize("mode", ["installer", "manual"])
+def test_guidance(setup, capsys, mode):
+    source, target, home, config, registry = setup
+    registry.write_text(registry.read_text(encoding="utf-8").replace('"copy"', f'"{mode}"')
+                        + 'installer = "fixture-installer"\n', encoding="utf-8")
+    assert run(setup, "lock") == 0
+    (target / "sample").mkdir(parents=True)
+    assert state(setup, capsys) == "unknown"
+    before = snapshot(target)
+    assert run(setup, "sync", "--apply") == 0
+    assert git(source, "rev-parse", "HEAD") in capsys.readouterr().out
+    assert snapshot(target) == before
+    assert not home.exists()
+    (target / "sample" / "SKILL.md").write_bytes((source / "SKILL.md").read_bytes())
+    assert state(setup, capsys) == "up_to_date"
+
+
+def test_raw_hash(tmp_path):
+    nested = tmp_path / "sub"
+    nested.mkdir()
+    (nested / "file").write_bytes(b"a\r\n")
+    expected = hashlib.sha256(b"sub/file\0" + (3).to_bytes(8, "big") + b"a\r\n").hexdigest()
+    assert tree_hash(tmp_path) == "sha256:" + expected
+    (nested / "file").write_bytes(b"a\n")
+    assert tree_hash(tmp_path) != "sha256:" + expected
+
+
+def test_failed_state_write_restores_original(setup, monkeypatch):
+    assert run(setup, "lock") == 0
+    installed = setup[1] / "sample"
+    installed.mkdir(parents=True)
+    (installed / "old").write_bytes(b"original")
+    before = snapshot(setup[1])
+
+    def fail(*args):
+        raise OSError("fixture")
+
+    monkeypatch.setattr("agent_core.registry.write_state", fail)
+    assert run(setup, "sync", "--apply") == 2
+    assert snapshot(setup[1]) == before
+    assert not list((setup[2] / "backups").glob("*/codex/sample"))

@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-core"
+version = "0.3.0"
+description = "Shared skill registry and quality gate foundation for domain skills."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/dev-yoshitani/agent-core"
+Repository = "https://github.com/dev-yoshitani/agent-core"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+agent-core = "agent_core.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["agent_core*"]
+
+[tool.setuptools.package-data]
+"agent_core.checks" = ["rules/*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+norecursedirs = [".work", ".git", ".venv", "venv", "__pycache__", "build", "dist", "*.egg-info"]

@@ -1,0 +1,140 @@
+# text.style 追加ルール：実験レポート（lab-report-workflow の style_audit.py 由来）
+#
+# 実験版にしかない規則、または実験版で範囲が広い規則だけを置く（設計書 §4.5）。
+# 重大度は実験版と同じ（FAIL → error、WARN → warning）。
+# 共通ルールと同じ id の規則は、共通ルールを差し替える。
+
+version = 1
+
+# ---------------------------------------------------------------- yomiyasu メタ情報の混入（実験版のみ FAIL）
+
+[[rule]]
+id = "yomiyasu_meta.changed_heading"
+kind = "pattern"
+scope = "heading"
+severity = "error"
+pattern = '^\s*変えたところ\s*$'
+message = "yomiyasu の確認メモ欄（変えたところ）が本文に混入している"
+
+[[rule]]
+id = "yomiyasu_meta.questions_heading"
+kind = "pattern"
+scope = "heading"
+severity = "error"
+pattern = '^\s*書き手に確かめたい点\s*$'
+message = "yomiyasu の確認メモ欄（書き手に確かめたい点）が本文に混入している"
+
+[[rule]]
+id = "yomiyasu_meta.record_heading"
+kind = "pattern"
+scope = "heading"
+severity = "error"
+pattern = '^\s*確認の記録\s*$'
+message = "yomiyasu の確認メモ欄（確認の記録）が本文に混入している"
+
+[[rule]]
+id = "yomiyasu_meta.check_status_line"
+kind = "pattern"
+scope = "all"
+severity = "error"
+pattern = 'yomiyasu-check:\s*(?:executed|partial|not_run|unverified)'
+message = "yomiyasu-check の状態行が本文に混入している"
+
+# ---------------------------------------------------------------- 共通ルールの差し替え（実験版の広い式）
+
+[[rule]]
+id = "ai_perspective.defensive_auditor_ese"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '記録から(?:は)?確認でき(?:ておらず|ていない|なかった)|(?:提供)?資料から(?:は)?読み取れ(?:ず|ない)|履歴から(?:は)?たどれ(?:ず|ない)|確認した範囲(?:では|には)見当たら(?:ず|なかった)|手元の(?:記録|データ|CSV)から(?:は)?確認でき(?:ておらず|ていない|なかった)'
+message = "防衛的 AI 語・外部観察者調の疑い"
+
+[[rule]]
+id = "ai_slop.meta.follow_below"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '以下では.{0,25}(?:見ていく|確認していく|整理していく)'
+message = "過剰なメタ構成案内の疑い"
+
+[[rule]]
+id = "rhythm.connective_run"
+kind = "builtin"
+builtin = "connective_run"
+severity = "warning"
+pattern = '^(?:また|さらに|一方で|このように|そのため|したがって)[、，,]'
+run = 3
+message = "文頭接続詞が 3 文連続している"
+
+# ---------------------------------------------------------------- 実験版のみの WARN
+
+[[rule]]
+id = "ai_slop.toiu_ten_ni_oite"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = 'という点において'
+message = "AI 定型表現の疑い"
+
+[[rule]]
+id = "ai_slop.praise.hijou_ni_juyou"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '非常に重要である'
+message = "根拠のない賛辞・大げさな表現の疑い"
+
+[[rule]]
+id = "ai_slop.praise.fukai_dousatsu"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '深い洞察(?:が得られた|を与える)'
+message = "根拠のない賛辞・大げさな表現の疑い"
+
+[[rule]]
+id = "ai_slop.praise.kiwamete_takai_seido"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '極めて高い精度'
+message = "根拠のない賛辞・大げさな表現の疑い"
+
+[[rule]]
+id = "ai_slop.praise.shisa_ni_tomu"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '示唆に富む'
+message = "根拠のない賛辞・大げさな表現の疑い"
+
+[[rule]]
+id = "ai_slop.praise.yuigi_na_chiken"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '有意義な知見'
+message = "根拠のない賛辞・大げさな表現の疑い"
+
+[[rule]]
+id = "ai_slop.one_line_preview"
+kind = "builtin"
+builtin = "one_line_preview"
+severity = "warning"
+pattern = '(?:以下|本章|本節|ここでは).{0,25}(?:述べる|示す|検討する|整理する|説明する)[。．]?$'
+message = "見出し直後に 1 文だけの構成予告段落がある"
+
+[[rule]]
+id = "format.mixed_comma"
+kind = "builtin"
+builtin = "mixed_comma"
+severity = "warning"
+message = "読点「、」と「，」が混在している"
+
+[[rule]]
+id = "format.mixed_period"
+kind = "builtin"
+builtin = "mixed_period"
+severity = "warning"
+message = "句点「。」と「．」が混在している（数字間の「．」は除く）"

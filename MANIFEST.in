@@ -1,0 +1,8 @@
+include LICENSE README.md registry.toml registry.lock.toml
+include docs/THIRD_PARTY_NOTICES.md
+graft profiles
+graft rules
+graft writing
+prune writing/vendor/yomiyasu/assets
+global-exclude __pycache__ *.py[cod] .env .env.* *.pdf *.docx *.doc *.xlsx *.xls *.csv *.tsv *.zip
+include writing/vendor/tsuzuri/references/words.tsv

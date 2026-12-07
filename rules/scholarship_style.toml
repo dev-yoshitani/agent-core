@@ -1,0 +1,83 @@
+# text.style 追加ルール：奨学金申請書・小論文（scholarship-writing-workflow の draft_audit.py 由来）
+#
+# 奨学金版にしかない規則、または奨学金版で範囲が広い規則だけを置く（設計書 §4.5）。
+# 重大度は奨学金版と同じ（FAIL → error、WARN → warning）。
+# 共通ルールと同じ id の規則は、共通ルールを差し替える。
+# 文字数・引用と書誌の対応・生成 AI 注記の有無・素材 DB の禁止句は text.style の対象外
+# （引数や DB が必要な検査のため。WP-B 報告書の振り分け表を参照）。
+
+version = 1
+
+[segmentation]
+# 「生成AI の利用に関する注記」節は本文として検査しない（奨学金版の動作）。
+exclude_sections = ["生成AI"]
+
+# ---------------------------------------------------------------- 共通ルールの差し替え（奨学金版の広い式）
+
+[[rule]]
+id = "ai_slop.meta.chapter_plan"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '第[0-9０-９一二三四五]+章では'
+message = "過剰なメタ構成案内の疑い"
+
+# ---------------------------------------------------------------- 奨学金版のみの WARN
+
+[[rule]]
+id = "ai_slop.ryoho_fusegi"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = 'の両方を防ぎやすい'
+message = "AI 定型表現の疑い"
+
+[[rule]]
+id = "ai_slop.artificial.main_case"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '主事例'
+message = "人工的な事例ラベル"
+
+[[rule]]
+id = "ai_slop.artificial.comp_case"
+kind = "pattern"
+scope = "body"
+severity = "warning"
+pattern = '(?:一つ目|二つ目|1つ目|2つ目)の比較事例'
+message = "人工的な事例ラベル"
+
+[[rule]]
+id = "rhythm.long_sentence"
+kind = "builtin"
+builtin = "long_sentence"
+severity = "warning"
+max_chars = 120
+message = "120 字を超える長文"
+
+# ---------------------------------------------------------------- 奨学金版のみの FAIL
+
+[[rule]]
+id = "placeholder.leak"
+kind = "pattern"
+scope = "all"
+severity = "error"
+pattern = '要本人確認|要確認|TODO|TBD'
+message = "未確定マーカーが本文に残っている"
+
+[[rule]]
+id = "placeholder.fill_marker"
+kind = "pattern"
+scope = "all"
+severity = "error"
+pattern = '^(?!\s*表紙).*(?:［要記入|\[要記入)'
+message = "未記入マーカー「要記入」が本文に残っている"
+
+[[rule]]
+id = "privacy.slack_url"
+kind = "pattern"
+scope = "raw"
+severity = "error"
+pattern = 'slack\.com/archives/'
+message = "Slack の URL が原稿内に含まれている"

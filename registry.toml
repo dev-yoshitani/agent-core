@@ -1,0 +1,12 @@
+# Public sample skill registry for agent-core v0.3
+# For private or personal skills, pass --registry <path> or set AGENT_CORE_REGISTRY.
+
+[[skill]]
+name = "example-writing-skill"
+repo = "https://github.com/dev-yoshitani/scholarship-writing-workflow"
+source = "${SKILL_SRC_ROOT}/scholarship-writing-workflow"
+skill_dir = "package/payload/.agents/skills/japanese-scholarship-writing"
+install = "installer"
+installer = "python package/install_all.py"
+targets = ["claude", "codex", "antigravity"]
+profile = "scholarship"

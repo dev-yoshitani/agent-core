@@ -467,15 +467,21 @@ def _init(document):
     result = None
     if os.environ.get("TSUZURI_NO_GITIGNORE") != "1":
         try:
+            # バイト列のまま受け取り、UTF-8 として厳密に復号できた実在ディレクトリだけを対象にする（置換文字による誤パス防止）
             result = subprocess.run(["git", "-C", str(document.parent), "rev-parse", "--show-toplevel"],
-                                    capture_output=True, text=True, check=False)
+                                    capture_output=True, check=False)
         except FileNotFoundError:
             result = None
     if result is not None and result.returncode == 0:
-        ignore = Path(result.stdout.strip()) / ".gitignore"
-        previous = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
-        if "*.tsuzuri/" not in previous.splitlines():
-            _atomic_write(ignore, previous + ("\n" if previous and not previous.endswith("\n") else "") + "*.tsuzuri/\n")
+        try:
+            top = Path(result.stdout.decode("utf-8").strip())
+        except UnicodeDecodeError:
+            top = None
+        if top is not None and top.is_dir():
+            ignore = top / ".gitignore"
+            previous = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
+            if "*.tsuzuri/" not in previous.splitlines():
+                _atomic_write(ignore, previous + ("\n" if previous and not previous.endswith("\n") else "") + "*.tsuzuri/\n")
     root = Path(str(document) + ".tsuzuri")
     for name in ("requirements", "design", "sentences", "blocks", "comments", "reviews"):
         (root / name).mkdir(parents=True, exist_ok=True)
@@ -2491,6 +2497,27 @@ def _check(root):
     return int(bool(problems))
 
 
+def _tail_sids(sids, last):
+    """末尾から `last` 件の文を含む範囲（間と末尾のブロックも含む）を返す。
+
+    ブロック（見出し・コード・箱など）が続いた直後に要素数で切ると直前の文が見えなくなるため、
+    文の数で数え、範囲に挟まるブロックはそのまま残す。
+    """
+    if last is None:
+        return list(sids)
+    # seq[-0:] は全件を返す。そのため 0 と負数はここで必ず拒む
+    if last < 1:
+        raise ValueError(f"--last は1以上にしてください: {last}")
+    remaining = last
+    for index in range(len(sids) - 1, -1, -1):
+        if sids[index].startswith("b"):
+            continue
+        remaining -= 1
+        if remaining == 0:
+            return list(sids[index:])
+    return list(sids)
+
+
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -2505,6 +2532,8 @@ def _parser():
             child.add_argument("--out", help="書き出す共有用のファイル（既定は文書の名前の .tsz）")
         if command == "unpack":
             child.add_argument("--dir", help="展開する先のフォルダ（既定は今のフォルダ）")
+        if command == "show":
+            child.add_argument("--last", type=int, help="末尾からこの数の文を含む範囲だけを出す（1以上。間のブロックも含む）")
         if command == "drift":
             child.add_argument("--since", help="比べる起点のバージョン（そのバージョンのある文だけ）")
         if command in ("req", "design", "meta"):
@@ -2769,7 +2798,7 @@ def main(argv=None):
         elif args.command == "check":
             return _check(root)
         elif args.command == "show":
-            for sid in order["order"]:
+            for sid in _tail_sids(order["order"], args.last):
                 sentence = _latest(root, sid)
                 memo_path = _sentence_path(root, sid, sentence["ver"]).with_name(f"{sentence['ver']}-memo.json")
                 memo = _read_json(memo_path)["text"] if memo_path.is_file() else None

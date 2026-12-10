@@ -3,20 +3,22 @@
   "core_version": "1.0.0",
   "skills": {
     "tsuzuri": {
-      "display_version": "1.1.2",
+      "display_version": "1.2.0",
       "version_detection": "sha256",
       "source_dir": "vendor/tsuzuri",
       "entry_file": "scripts/tsuzuri.py",
       "canonical_files": {
-        "SKILL.md": "b104aeb13b08abf5b0f6f58290a94f3c5a1968410c05e8f0517215173e78013a",
-        "scripts/tsuzuri.py": "eb2c4ab8d38f0b39b5961d497e348caf8c35e93b174dc8959950533fa5943a1c"
+        "SKILL.md": "9db395c2fe2976578542f00e7e145fef6bef65b358345ad71f3ebf3c012d4949",
+        "scripts/tsuzuri.py": "327807302d8fd5fcf56704d8edb775a98366239df9157f8bdf971e57f81e0487"
       },
       "known_obsolete_hashes": {
         "SKILL.md": [
-          "605f80b23cca0d2623f4c14b938d4a007f74974feb3ebaf99f948a686a00e4d8"
+          "605f80b23cca0d2623f4c14b938d4a007f74974feb3ebaf99f948a686a00e4d8",
+          "b104aeb13b08abf5b0f6f58290a94f3c5a1968410c05e8f0517215173e78013a"
         ],
         "scripts/tsuzuri.py": [
-          "9423d1276145815a8a3357a83f197a7baa026897af9091feab4e55b79ce1e4f3"
+          "9423d1276145815a8a3357a83f197a7baa026897af9091feab4e55b79ce1e4f3",
+          "eb2c4ab8d38f0b39b5961d497e348caf8c35e93b174dc8959950533fa5943a1c"
         ]
       }
     },

@@ -6,7 +6,7 @@ This repository (`agent-core`) includes third-party components under `writing/ve
 - **Copyright**: Copyright (c) 2026 MaryCache
 - **License**: MIT License
 - **License file**: `writing/vendor/tsuzuri/LICENSE`
-- **Scope**: Vendored canonical files tracked in `writing/manifest/versions.json` (`v1.1.2`).
+- **Scope**: Vendored canonical files tracked in `writing/manifest/versions.json` (`v1.2.0`).
 
 ## 2. `yomiyasu` (`writing/vendor/yomiyasu/`)
 - **Copyright**: Copyright (c) 2026 nanaism

@@ -178,12 +178,13 @@ python3 "<このスキルのフォルダ>/scripts/tsuzuri.py" memo draft.md.tsuz
 
 #### 3. 文機能を決める
 
-前の文の執筆意図・文機能・段落は `show` で見返し、要件定義書は記録フォルダの `requirements/rNNN.md`、設計書は `design/dNNN.md` を参照してください。
+前の文の執筆意図・文機能・段落は `show --last 3` で見返し（末尾から文を3件と、その間および末尾にあるブロックを表示します）、要件定義書は記録フォルダの `requirements/rNNN.md`、設計書は `design/dNNN.md` を参照してください。
 
 ```bash
-python3 "<このスキルのフォルダ>/scripts/tsuzuri.py" show draft.md.tsuzuri
+python3 "<このスキルのフォルダ>/scripts/tsuzuri.py" show draft.md.tsuzuri --last 3
 ```
 
+`memo --after` で文書の途中に文を差し込むときは、直前の文が並びの末尾に無いため、`--last` を付けずに `show` で見返してください。
 `show` は要件定義書と設計書の本文を表示しないため、ファイルを直接参照します。
 各欄の既定の語と「確かめ方／外すとき」は、[文機能の語彙](references/tag-vocabulary.md)を参照してください。
 文機能は、執筆意図に照らして次のように決定してください。
@@ -213,7 +214,7 @@ python3 "<このスキルのフォルダ>/scripts/tsuzuri.py" write draft.md.tsu
 
 ```bash
 python3 "<このスキルのフォルダ>/scripts/tsuzuri.py" memo draft.md.tsuzuri --text '<この一文で読み手に何をするか>'
-python3 "<このスキルのフォルダ>/scripts/tsuzuri.py" show draft.md.tsuzuri
+python3 "<このスキルのフォルダ>/scripts/tsuzuri.py" show draft.md.tsuzuri --last 3
 python3 "<このスキルのフォルダ>/scripts/tsuzuri.py" write draft.md.tsuzuri --sid s0002 --ver v001 --para p1 --text '<一文>' --tags '{"relation":"補足","importance":"衛星","role":["理由"],"technique":[],"place":"2. 書く理由"}'
 ```
 

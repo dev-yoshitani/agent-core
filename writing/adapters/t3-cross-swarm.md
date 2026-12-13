@@ -12,5 +12,8 @@
 1. **計画固定**：Coordinator（Author）が対象ドメインの専門スキルと `review-core` を読み込み、目的・完了条件・安全境界・分担表を固定する。
 2. **タスク割当**：`swarm_update_task` と `swarm_post_message` で担当範囲・対象資料パス（ページ/行/セル）・設問ID・条件・返答形式を明示する。独立再計算の初回は元データ・式・条件だけを渡し、既存値を先に見せない。
 3. **読み取り専用境界**：ワーカーは入力資料・元データ・草稿・計画書を読み取り専用とし、成果物と共有記録の更新は Coordinator だけが行う。
-4. **独立確認**：`swarm_request_review` で Verifier に現在版成果物の独立確認を依頼する。選ばれたプロバイダー・モデルは実行実績（Members）から記録し、事前仮定しない。
-5. **完了ゲート**：Swarm の PASS に加え、対象ドメインの最終機械検査（`run_checks.py --stage final` / `draft_audit.py` + `validate_artifacts.py` 等）が現在版で合格していることをすべて確認する。
+4. **独立確認**：`swarm_request_review` で現在版成果物の独立確認を依頼する。選ばれたプロバイダー・モデルは実行実績（Members）から記録し、事前仮定しない。
+   - **シングル**（Settings → Labs → Swarm のレビュー）では Verifier 1体が判定する。
+   - **トリプル**では3体のレビュアーが互いの判定を見ずに確認し、サーバーが統合する（1体でも FAIL なら FAIL、FAIL がなく BLOCKED があれば BLOCKED、3体とも PASS で PASS）。Coordinator は結果を変えられない。1ラウンドで再試行1回と数える。レビュアーは対象ドメインのスキルを読まない前提で、`notes` に対象版・確認対象・判定基準（FAIL にする範囲）・禁止事項を書く。
+   - Git 管理外のフォルダではファイルが凍結されないため、依頼前に対象ファイルのハッシュを記録し、判定が揃うまで誰も変更しない。
+5. **完了ゲート**：Swarm の PASS（トリプルでは統合結果の PASS）に加え、対象ドメインの最終機械検査（`run_checks.py --stage final` / `draft_audit.py` + `validate_artifacts.py` 等）が現在版で合格していることをすべて確認する。

@@ -169,6 +169,7 @@ antigravity = "~/.gemini/config/skills"  # 空欄 "" にすると同期対象か
 - 非公開・外部ドメインのスキルは、リポジトリ外の registry ファイルを `--registry <path>`（または環境変数 `AGENT_CORE_REGISTRY`）、lock ファイルを `--lock <path>` で指定して登録・固定します。公開リポジトリに個人用のスキル登録を追加しないでください。
 - 導入方式は `copy`（バックアップ付きで同期）・`installer`（案内のみ）・`manual`（案内のみ）の 3 種類です。`installer` / `manual` 方式のスキルは、`skills sync` を実行してもファイルを書き換えず、lock 済みコミットと案内手順だけを表示します。
 - 採用バージョン・コミット・内容ハッシュの正本は、使用している registry に対応する `registry.lock.toml` です。
+- **保守方針（2026-12）**：`skills` サブコマンド（登録・固定・同期・復元）は現状の機能のまま凍結し、新しい機能は追加しません。複数の AI ツールへの配布は、正本の 1 か所へのリンク（Windows ではジャンクション）で行う運用を推奨します。今後の開発は、文章品質検査（`text.style`・`text.fact_preservation`）と DOCX 読み取りに絞ります。
 
 ## 終了コード（全コマンド共通、`tools/verify.py` も同じ）
 

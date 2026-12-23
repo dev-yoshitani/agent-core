@@ -93,7 +93,7 @@ def run_profile(
 ) -> Report:
     """Run all checks defined in `profile` and return a structured `Report`."""
     try:
-        profile_path = resolve_profile_path(str(profile))
+        profile_path = resolve_profile_path(profile)
         profile_spec = load_profile(profile_path)
     except ProfileError as exc:
         err_result = CheckResult(
@@ -133,7 +133,7 @@ def run_profile(
         verdict=run_rep.verdict,
         exit_code=run_rep.exit_code,
         results=run_rep.results,
-        profile=run_rep.profile,
+        profile=str(profile),
         required=tuple(run_rep.required),
     )
 

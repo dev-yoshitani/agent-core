@@ -12,8 +12,8 @@ from agent_core.checks.runner import ProfileError, load_profile
 from agent_core.cli import main
 
 
-def test_version_is_0_3_0() -> None:
-    assert agent_core.__version__ == "0.3.0"
+def test_version_is_0_3_1() -> None:
+    assert agent_core.__version__ == "0.3.1"
 
 
 def test_duplicate_check_id_raises_profile_error_and_api_returns_error(tmp_path: Path) -> None:

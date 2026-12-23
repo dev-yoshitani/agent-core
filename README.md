@@ -10,6 +10,7 @@ A lightweight foundation for AI skill management, writing workflows, review, and
 - **機械検査は補助であり保証ではありません。** `text.fact_preservation` で指摘がなくても「機械検査で欠落・変更は検出されなかった」と扱い、意味や事実が変わっていないことを保証するものではありません。構造安全性・技術的妥当性・学術的正誤は各専門スキルと本人の確認が必須です。
 - v0.3 の文章品質検査は UTF-8（BOM 可）の Markdown / テキスト（`.md`, `.markdown`, `.txt`, `.text`）および **Word（`.docx`）** に対応します。`.pdf` 等の未対応形式は理由付き `skip`（必須検査なら全体 `PARTIAL` / exit 3）、壊れた `.docx` は `ERROR`（exit 2）となり、無検査で `PASS` にはなりません。
 - **破壊的厳格化（v0.3）**：プロファイル TOML 内に重複する `[[check]] id` がある場合、エラー（`ProfileError` / exit 2）として即座に拒否します。
+- **プロファイルの指定（v0.3.1）**：標準名（`scholarship` など、拡張子なし）は常に同梱プロファイルを使い、作業フォルダに同名のファイルがあっても読みません。自作のプロファイルはパス（`./my-profile.toml` など）で指定します。パスで指定したファイルが無ければエラー（`ProfileError` / exit 2）にします。
 - **外部オーバーレイ指定（v0.3）**：`doctor` および `skills` サブコマンドで `--registry <path>`（環境変数 `AGENT_CORE_REGISTRY`）および `--lock <path>` を指定でき、非公開・個人用のスキル登録を公開版リポジトリから分離できます。
 
 ## コマンド一覧と使用例

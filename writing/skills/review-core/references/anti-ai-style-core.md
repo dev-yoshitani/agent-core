@@ -28,4 +28,5 @@
 
 - 外部スキル `yomiyasu` は `agent-core/writing/manifest/versions.json` に定める正規版を `skill_resolver.py` 経由で解決して使用する（文書内に個別バージョンを直書きしない）。
 - 推敲によって数値・単位・慎重表現（と考えられる、可能性がある）・相関と因果の区別が勝手に断定化されていないか、推敲後に `yomiyasu_check.py run` または各ドメインの `compare` 監査で必ず検証する。
+- 事実確度の保持は**事実の因果・計測・時制・範囲**に対して行うものであり、書き手が実際に行った判断や主体的な記述まで過度な受け身・留保へ弱めるものではない（例：原因が推定にとどまる場合でも、判断の主体が書き手本人であれば「劣化が疑われた」ではなく「劣化を疑った」のように能動態を保ってよい）。
 - カスタム辞書（`.yomiyasu-words/flag-patterns.txt`）は `agent-core/writing/words/flag-patterns.common.txt`（`common_style.toml` から導出）と各ドメイン差分を `merge_yomiyasu_words.py` で合成したものを使用する。

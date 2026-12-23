@@ -402,6 +402,27 @@ def test_escalation_option_flags_as_warning(tmp_path: Path) -> None:
     assert {f.severity for f in res.findings if "escalation." in f.message} == {"warning"}
 
 
+def test_escalation_causal_hedge_active_voice(tmp_path: Path) -> None:
+    # Passive hedge -> active hedge keeps uncertainty and must not escalate.
+    keep_res = _pair(
+        tmp_path,
+        "架空の装置は劣化が疑われた。\n",
+        "私は架空の装置の劣化を疑った。\n",
+        escalation_checks=True,
+    )
+    assert "escalation.causal_hedge" not in _ids(keep_res)
+
+    # Active hedge -> causal assertion must still be flagged.
+    esc_res = _pair(
+        tmp_path,
+        "私は架空の装置の劣化を疑った。\n",
+        "架空の装置は劣化が原因だった。\n",
+        escalation_checks=True,
+    )
+    hits = _by_id(esc_res, "escalation.causal_hedge")
+    assert len(hits) == 1 and hits[0].severity == "warning"
+
+
 def test_escalation_absence_with_scope_word_is_not_flagged(tmp_path: Path) -> None:
     res = _pair(
         tmp_path,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import time
 import tomllib
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -65,27 +66,36 @@ class RunReport:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=2)
 
 
-def resolve_profile_path(profile: str, repo_root: Path | None = None) -> Path:
-    """Resolve a profile name (e.g. 'scholarship') or explicit path to a TOML file."""
+def resolve_profile_path(profile: str | Path, repo_root: Path | None = None) -> Path:
+    """Resolve explicit paths literally and standard names from the profile assets."""
+    name = str(profile)
     candidate = Path(profile)
-    if candidate.is_file():
-        return candidate.resolve()
-
-    if repo_root is not None:
-        profiles_dir = repo_root / "profiles"
+    has_separator = "/" in name or "\\" in name
+    explicit = isinstance(profile, Path) or has_separator or candidate.is_absolute() or name.startswith(".")
+    if explicit or name.endswith(".toml"):
+        if candidate.is_file():
+            return candidate.resolve()
+        if isinstance(profile, Path) or has_separator or candidate.drive or not name.endswith(".toml"):
+            raise ProfileError(f"Profile file does not exist: {name}")
+        names = (name,)
     else:
-        profiles_dir = resolve_profiles_dir()
+        names = (f"{name}.toml", name)
 
-    by_name = profiles_dir / f"{profile}.toml"
-    if by_name.is_file():
-        return by_name.resolve()
+    directory = repo_root / "profiles" if repo_root is not None else resolve_profiles_dir()
+    for filename in names:
+        bundled = directory / filename
+        if bundled.is_file():
+            return bundled.resolve()
 
-    if not profile.endswith(".toml"):
-        direct = profiles_dir / profile
-        if direct.is_file():
-            return direct.resolve()
-
-    raise ProfileError(f"Profile not found: {profile!r} (looked in {by_name})")
+    if not explicit and not name.endswith(".toml") and candidate.is_file():
+        warnings.warn(
+            f"プロファイル '{name}' を作業ディレクトリから読み込みました。明示するには './{name}' と書いてください。"
+            "この互換動作は 1.0 で削除します。",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return candidate.resolve()
+    raise ProfileError(f"Profile not found: {name!r} (looked in {directory})")
 
 
 def load_profile(profile_path: Path) -> ProfileSpec:

@@ -32,10 +32,10 @@ def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_version_is_0_3_0() -> None:
-    assert agent_core.__version__ == "0.3.0"
+def test_version_is_0_3_1() -> None:
+    assert agent_core.__version__ == "0.3.1"
     pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert pyproject["project"]["version"] == "0.3.0"
+    assert pyproject["project"]["version"] == "0.3.1"
 
 
 def test_finding_location_field_and_cli_formatting() -> None:

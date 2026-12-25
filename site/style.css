@@ -1,0 +1,125 @@
+/* The ground of the page is the verdict. White sheets lie on it, and threads tie the facts together. */
+@font-face { font-family: "Page Gothic"; src: url(fonts/biz-udpgothic-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: "Page Gothic"; src: url(fonts/biz-udpgothic-700.woff2) format("woff2"); font-weight: 700; font-display: swap }
+@font-face { font-family: "Page Mono"; src: url(fonts/biz-udgothic-400.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Verdict"; src: url(fonts/archivo-black.woff2) format("woff2"); font-display: swap }
+@property --ground { syntax: "<color>"; inherits: true; initial-value: #b1251b }
+
+:root {
+  --pass: #0f5b46; --fail: #b1251b; --partial: #8a5b00; --error: #43356b; --wait: #34302c;
+  --ink: #16130f; --soft: #5b554d; --line: #d9d4cb; --loose: #ffdd3c;
+  --edge: max(clamp(18px, 4.4vw, 72px), (100vw - 1600px) / 2);
+  --text: "Page Gothic", "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  --mono: "Page Mono", "BIZ UDGothic", Consolas, Menlo, monospace;
+  --ground: var(--fail); transition: --ground .5s; color-scheme: light;
+}
+[data-verdict="PASS"] { --ground: var(--pass) } [data-verdict="PARTIAL"] { --ground: var(--partial) } [data-verdict="ERROR"] { --ground: var(--error) } [data-verdict="wait"] { --ground: var(--wait) }
+
+* { box-sizing: border-box }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
+body { margin: 0; background: #fff; color: var(--ink); font: 400 17px/1.9 var(--text); word-break: auto-phrase; overflow-wrap: anywhere }
+h1, h2, h3, p, ol, pre { margin: 0; padding: 0 } ol { list-style: none } p { text-wrap: pretty }
+h1, h2 { font-weight: 700; text-wrap: balance; line-height: 1.3 } :is(h1, h2) span { display: inline-block }
+h2 { font-size: clamp(27px, 3.1vw, 44px) }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .22em } a:hover { text-decoration-thickness: 2px }
+button, select, textarea { font: inherit; color: inherit } button { cursor: pointer }
+code, pre { font-family: var(--mono) }
+:focus-visible { outline: 3px solid #2f7bff; outline-offset: 2px }
+.skip { position: absolute; left: 12px; top: -60px; padding: 8px 14px; background: #fff; color: var(--ink); z-index: 9 } .skip:focus { top: 12px }
+
+.check { background: var(--ground); color: #fff; padding: 0 var(--edge) clamp(34px, 4vw, 64px) }
+.check :focus-visible { outline-color: var(--loose) }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; font-size: 15px } .name { font-weight: 700; font-size: 17px }
+h1 { font-size: clamp(33px, 4.9vw, 78px); letter-spacing: -.01em; margin-top: clamp(4px, 1vw, 14px) }
+.lead { max-width: 44em; margin-top: 12px }
+
+.tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 28px; margin-top: 24px; font-size: 15px }
+.samples { display: flex; flex-wrap: wrap; gap: 8px }
+.samples button { padding: 6px 15px; background: none; border: 1.5px solid #fff9; border-radius: 99px; line-height: 1.6 }
+.samples button:hover { border-color: #fff; background: #fff2 }
+.samples button[aria-pressed="true"] { background: #fff; border-color: #fff; color: var(--ground); font-weight: 700 }
+.kind { display: flex; align-items: center; gap: 10px; white-space: nowrap }
+.kind select { padding: 6px 10px; background: #fff; color: var(--ink); border: 0; border-radius: 4px; line-height: 1.6 }
+
+/* Stacking inside the desk: white paper, then the threads, then the words. */
+.desk { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(110px, 13vw, 230px); margin-top: 16px }
+.threads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible }
+.sheet { display: flex; flex-direction: column; min-width: 0 }
+.tab { display: flex; align-items: baseline; gap: 4px 14px; padding: 6px 0; font-size: 15px; line-height: 1.6 }
+.tab label { font-weight: 700; font-size: 17px } .file { flex: 1; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.open { padding: 0; background: none; border: 0; text-decoration: underline; text-underline-offset: .22em; white-space: nowrap }
+.paper { position: relative; flex: 1; display: grid; grid-template: minmax(max-content, 1fr) / minmax(0, 1fr); max-height: 64vh; overflow: auto; background: #fff; color: var(--ink) }
+.over .paper { box-shadow: 0 0 0 5px var(--loose) }
+.mirror, .paper textarea { grid-area: 1 / 1; margin: 0; padding: 20px 24px 30px; border: 0; font: 400 19px/2.1 var(--text); letter-spacing: 0; font-kerning: none; white-space: pre-wrap; word-break: normal; overflow-wrap: break-word; tab-size: 4 }
+.mirror { visibility: hidden; min-height: 210px }
+.paper textarea { position: relative; z-index: 2; width: 100%; height: 100%; background: transparent; resize: none; overflow: hidden; display: block; border-radius: 0 }
+.paper textarea:focus-visible { outline: 3px solid var(--loose); outline-offset: -3px }
+.card { grid-area: 1 / 1; z-index: 3; position: relative; align-self: center; justify-self: center; padding: 20px; text-align: center; line-height: 1.7; color: var(--soft) }
+.card[hidden] { display: none }
+.card b { display: block; font: 400 24px/1.6 var(--mono); color: var(--ink) }
+
+.threads .under { fill: none; stroke: var(--ground); stroke-width: 2.6 } .threads .lead-line { fill: none; stroke: var(--ground); stroke-width: 1; opacity: .5 }
+.threads .glow { fill: #ffe97a } .broken .under { stroke: #dba600 } .broken .lead-line { stroke: #dba600; stroke-width: 2; opacity: 1 }
+.threads .rope { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: .82 }
+.broken .rope { stroke: var(--loose); stroke-width: 3.5; opacity: 1 } .threads .fray { fill: none; stroke: var(--loose); stroke-width: 1.5; stroke-linecap: round }
+.threads g { transition: opacity .2s } .threads.picked .thread:not(.hot) { opacity: .16 }
+
+.outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 14px clamp(24px, 3.4vw, 56px); margin-top: clamp(20px, 2.6vw, 38px); min-height: clamp(110px, 12vw, 190px) }
+.word { font: 400 clamp(76px, 13vw, 214px)/.8 "Verdict", "Arial Black", sans-serif; letter-spacing: -.035em; margin-left: -.05em; padding: .06em 0 }
+.why { flex: 1 1 340px; min-width: 0 }
+.count { font-size: 15px; line-height: 1.7 }
+#findings { display: grid; gap: 10px; margin-top: 8px; font-size: 18px; line-height: 1.7 } #findings li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; align-items: start; max-width: 46em }
+#findings b { min-width: 4.4em; margin-top: 2px; padding: 0 .5em; background: #fff; color: var(--ground); text-align: center; font-size: 15px; line-height: 1.75 }
+#findings li.mild b { background: none; color: #fff; box-shadow: inset 0 0 0 1.5px #fff } #findings li.plain { display: block }
+[data-verdict="wait"] .outcome { opacity: 0 } [data-verdict="wait"].asking .outcome { opacity: 1 } [data-verdict="wait"] .word { display: none } .js .outcome { transition: opacity .25s }
+.asking[data-verdict="wait"] .outcome { min-height: 0 }
+.yours { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: clamp(20px, 2.4vw, 34px); padding-top: 20px; border-top: 1px solid #fff5; font-size: 15px; line-height: 1.8 }
+.yours button { padding: 9px 22px; background: #fff; color: var(--ground); border: 0; border-radius: 4px; font-weight: 700; font-size: 16px } .yours button:hover { background: var(--loose); color: var(--ink) }
+.yours p { flex: 1 1 420px; max-width: 58em }
+html:not(.js) :is(.samples, .kind, .open, .yours, .command button, .mirror) { display: none }
+html:not(.js) .paper textarea { height: 13em }
+
+.facts, .phrases, .verdicts, .use, .limits { padding: clamp(62px, 8vw, 128px) var(--edge) 0 }
+.intro { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px clamp(28px, 5vw, 84px); align-items: end } .intro p { max-width: 42em }
+
+.pairs { margin-top: clamp(24px, 3vw, 44px); border-top: 2px solid var(--ink) }
+.pairs li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr) minmax(0, 3fr); gap: 4px 28px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line) }
+.pairs h3 { font-size: 17px; line-height: 1.6 }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr); gap: 0 18px; align-items: center; font-size: clamp(19px, 1.75vw, 26px); line-height: 1.5 } .pair span:first-child { text-align: right }
+.pair i { height: 46px; background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 46"><g fill="none" stroke="%23b1251b" stroke-width="2.4" stroke-linecap="round"><path d="M1 14C22 14 31 17 30 40M30 40l-4 4M30 40l0 5M30 40l4 4"/><path d="M95 14C78 14 65 16 67 34M67 34l-4 4M67 34l0 5M67 34l4 4"/></g></svg>') center / 96px 46px no-repeat }
+.grade { font-weight: 700; line-height: 1.5 } .grade.no { color: var(--fail) } .grade small { display: block; font-weight: 400; font-size: 14px; color: var(--soft) }
+
+.proof { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px clamp(28px, 5vw, 84px); margin-top: clamp(24px, 3vw, 44px); align-items: start }
+.passage { padding: 28px 32px 34px; background: #f4f1ea; font-size: 19px; line-height: 2.3 }
+.passage mark { background: none; color: inherit; text-decoration: underline wavy #c78c00 2px; text-underline-offset: 6px } .passage mark.no { text-decoration-color: var(--fail) }
+.passage mark sup { font: 400 13px/1 var(--mono); margin-left: 2px; color: var(--soft) }
+.remarks { display: grid; gap: 16px } .remarks li { display: grid; grid-template-columns: 1.7em 1fr; line-height: 1.7 } .remarks i { font: 400 15px/1.95 var(--mono); color: var(--soft) } .remarks b { display: block } .remarks .no b { color: var(--fail) }
+
+.bands { margin: clamp(24px, 3vw, 44px) calc(var(--edge) * -1) 0 }
+.bands button { display: grid; grid-template-columns: 4.75em .72em minmax(0, 1fr); gap: 0 clamp(18px, 3vw, 52px); white-space: nowrap; align-items: center; width: 100%; padding: clamp(10px, 1.3vw, 20px) var(--edge); border: 0; background: var(--fail); color: #fff; text-align: left; font: 400 clamp(38px, 6.6vw, 104px)/1 "Verdict", "Arial Black", sans-serif; letter-spacing: -.03em }
+.bands button:hover { filter: brightness(1.14) } .bands button:focus-visible { outline-color: var(--loose); outline-offset: -4px }
+.bands b { font-weight: 400 } .bands .exit { opacity: .55 } .bands span:last-child { white-space: normal; font: 400 clamp(15px, 1.45vw, 21px)/1.6 var(--text); letter-spacing: 0 }
+.bands .pass button { background: var(--pass) } .bands .error button { background: var(--error) } .bands .partial button { background: var(--partial) }
+
+.use-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px clamp(28px, 5vw, 84px); margin-top: clamp(18px, 2.4vw, 34px) }
+.how p + *, .screen > * + * { margin-top: 10px } .screen pre + p { margin-top: 20px } .how .command { margin-bottom: 24px }
+.command { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px } .command code { flex: 1 1 260px; padding: 10px 14px; background: #f1ede5; font-size: 15px; line-height: 1.7 } .command span { white-space: nowrap }
+.command button { padding: 4px 16px; background: none; border: 1.5px solid var(--ink); border-radius: 4px; font-size: 15px; white-space: nowrap } .command button:hover { background: var(--ink); color: #fff }
+pre { overflow-x: auto; padding: 16px 18px; background: #f1ede5; font-size: 15px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal }
+.terminal { background: var(--ink); color: #f4f1ea } .terminal b { font-weight: 400; color: #ffa99c } .shown { font-size: 15px }
+
+.limits { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px clamp(28px, 5vw, 84px); padding-bottom: clamp(62px, 8vw, 128px) } .limits p { max-width: 40em } .limits p + p { margin-top: 16px }
+footer { padding: 34px var(--edge) 44px; background: var(--ink); color: #e9e4db; font-size: 15px; line-height: 1.8 } footer p { max-width: 62em } footer p + p { margin-top: 12px } .links { display: flex; flex-wrap: wrap; gap: 4px 28px }
+
+@media (max-width: 900px) {
+  .desk { grid-template-columns: minmax(0, 1fr); row-gap: 14px } .threads .lead-line, .threads .gap { display: none }
+  .mirror { min-height: 0 } .paper { max-height: 52vh }
+  .intro, .proof, .use-grid, .limits { grid-template-columns: minmax(0, 1fr) }
+  .pairs li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 18px } .pair { grid-row: 2; grid-column: 1 / -1; grid-template-columns: auto 60px minmax(0, 1fr); gap: 0 10px } .pair span:first-child { text-align: left } .pair i { background-size: 60px auto } .grade { text-align: right }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px } .mirror, .paper textarea { font-size: 17px; line-height: 2.05; padding: 14px 16px 22px } .passage { padding: 18px 18px 24px; font-size: 17px }
+  .pair { grid-template-columns: fit-content(46%) 48px minmax(0, 1fr); gap: 0 8px; font-size: 18px } .command span { white-space: normal } .file { display: none } .tab { justify-content: space-between } .samples button { padding: 4px 12px }
+  .bands button { grid-template-columns: 1fr auto; } .bands span:last-child { grid-column: 1 / -1; margin-top: 4px }
+}
+@media (prefers-reduced-motion: reduce) { *, :root { transition: none !important } html { scroll-behavior: auto } }

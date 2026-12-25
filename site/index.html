@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ja" data-verdict="FAIL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Core | 推敲したら、数値が変わっていた</title>
+<meta name="description" content="推敲の前と後の原稿を見比べて、変わった数値、消えた引用、強まった断定を書き出す検査プログラム。ブラウザでそのまま試せます。">
+<meta property="og:title" content="Agent Core">
+<meta property="og:description" content="推敲したら、数値が変わっていた。推敲の前と後の原稿を見比べる検査プログラム。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dev-yoshitani.github.io/agent-core/">
+<meta property="og:image" content="https://dev-yoshitani.github.io/agent-core/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#b1251b">
+<link rel="canonical" href="https://dev-yoshitani.github.io/agent-core/">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/biz-udpgothic-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+/* The page opens with every thread still tied. Without scripts it shows the finished result. */
+document.documentElement.classList.add("js"); document.documentElement.dataset.verdict = "wait";
+</script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<main id="main">
+<section class="check" aria-labelledby="title">
+  <header class="top">
+    <span class="name">Agent Core</span>
+    <a href="https://github.com/dev-yoshitani/agent-core">GitHub</a>
+  </header>
+
+  <h1 id="title"><span>推敲したら、</span><span>数値が変わっていた。</span></h1>
+  <p class="lead">Agent Coreは、推敲の前と後の原稿を見比べて、変わった数値、消えた引用、強まった断定を書き出します。AIに直してもらった文章の確認に使えます。</p>
+
+  <div class="tools">
+    <div class="samples" role="group" aria-label="見本">
+      <button type="button" data-sample="changed" aria-pressed="true">値が変わった</button>
+      <button type="button" data-sample="citation">引用が消えた</button>
+      <button type="button" data-sample="claim">推測が断定になった</button>
+      <button type="button" data-sample="clean">指摘なし</button>
+      <button type="button" data-sample="pdf">PDFを渡した</button>
+      <button type="button" data-sample="broken">壊れたWordを渡した</button>
+    </div>
+    <label class="kind">原稿の種類
+      <select id="profile">
+        <option value="lab-report">実験レポート</option>
+        <option value="scholarship">奨学金・小論文</option>
+        <option value="structural-review">構造審査書</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="desk" id="desk">
+    <svg class="threads" id="threads" aria-hidden="true"></svg>
+    <div class="sheet" data-side="before">
+      <div class="tab"><label for="text-before">推敲前</label><span class="file">draft_before.md</span><button type="button" class="open">ファイルを開く</button></div>
+      <div class="paper">
+        <div class="mirror" aria-hidden="true"></div>
+        <textarea id="text-before" spellcheck="false">図3に、負荷を50 Ωにしたときの波形を示す。出力電圧は36.2 Vで、計算値の38.0 Vより4.7%低かった。この差は配線の抵抗によると考えられる[2]。</textarea>
+        <p class="card" hidden></p>
+      </div>
+    </div>
+    <div class="sheet" data-side="after">
+      <div class="tab"><label for="text-after">推敲後</label><span class="file">draft_after.md</span><button type="button" class="open">ファイルを開く</button></div>
+      <div class="paper">
+        <div class="mirror" aria-hidden="true"></div>
+        <textarea id="text-after" spellcheck="false">出力電圧が計算値を下回った原因には、配線の抵抗が考えられる[2]。計算値の38.0 Vに対し、負荷50 Ωでの出力電圧は32.6 Vで、4.7%低い。このときの波形が図3である。</textarea>
+        <p class="card" hidden></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="outcome" aria-live="polite">
+    <p class="word" id="word">FAIL</p>
+    <div class="why">
+      <p class="count" id="count">見比べた事実は6つ、変わったか消えた疑いは1つ。終了コードは1です。</p>
+      <ol id="findings"><li><b>不合格</b><span>推敲前の「36.2 V」が推敲後に見当たらず、同じ単位の別の値（32.6 V）がある。値が変わった可能性</span></li></ol>
+    </div>
+  </div>
+
+  <div class="yours">
+    <button type="button" id="clear">自分の文章で試す</button>
+    <p>上の文章はそのまま書き換えられます。Word、Markdown、テキストのファイルを置いても調べます。検査はこのブラウザの中で動き、文章を外へ送りません。はじめの1回だけ、検査プログラム（約6MB）を読み込みます。</p>
+  </div>
+</section>
+
+<section class="facts" aria-labelledby="facts-title">
+  <div class="intro">
+    <h2 id="facts-title">見比べるもの</h2>
+    <p>数値、単位、出典が別のものに変わっていたら不合格です。消えただけなら、わざと削ったこともあるので注意にとどめます。</p>
+  </div>
+  <ol class="pairs">
+    <li><h3>数値</h3><p class="pair"><span>36.2 V</span><i></i><span>32.6 V</span></p><p class="grade no">不合格</p></li>
+    <li><h3>単位</h3><p class="pair"><span>5 mm</span><i></i><span>5 cm</span></p><p class="grade no">不合格</p></li>
+    <li><h3>括弧の出典</h3><p class="pair"><span>(山田, 2021)</span><i></i><span>(山田, 2012)</span></p><p class="grade no">不合格</p></li>
+    <li><h3>図・表・式・引用の番号</h3><p class="pair"><span>文献[4]</span><i></i><span>文献</span></p><p class="grade">注意<small>実験レポートでは不合格</small></p></li>
+    <li><h3>断定の強さ</h3><p class="pair"><span>劣化が疑われた</span><i></i><span>劣化が原因だった</span></p><p class="grade no">不合格<small>奨学金・小論文のときだけ調べます</small></p></li>
+    <li><h3>固有名詞</h3><p class="pair"><span>気象庁の観測値</span><i></i><span>公開された観測値</span></p><p class="grade">注意</p></li>
+    <li><h3>かぎ括弧の引用</h3><p class="pair"><span>「安全とは言い切れない」</span><i></i><span>「安全とは言い難い」</span></p><p class="grade">注意</p></li>
+  </ol>
+</section>
+
+<section class="phrases" aria-labelledby="phrases-title">
+  <div class="intro">
+    <h2 id="phrases-title">言い回しも調べる</h2>
+    <p>AIに直してもらった文章に残りやすい決まり文句、文体の混ざり、書きかけの印を拾います。規則は1つのファイルにまとまっていて、原稿の種類ごとに足せます。</p>
+  </div>
+  <div class="proof">
+    <p class="passage">私は科学館で3年間、展示の解説をしてきた。最初の説明は5分だった。足を止める人は少なく、途中で離れる人もいた。そこで、最初の10秒で実物を見せることにした。見せ方<mark>がポイントになる<sup>1</sup></mark>と感じたからです。費用<mark>を抑えつつ<sup>2</sup></mark>、手で触れる模型を2つ作った。来館者数は<mark class="no">要確認<sup>3</sup></mark>。</p>
+    <ol class="remarks">
+      <li><i>1</i><p><b>注意</b>AI 定型表現の疑い</p></li>
+      <li><i>2</i><p><b>注意</b>AI 定型表現の疑い</p></li>
+      <li class="no"><i>3</i><p><b>不合格</b>未確定マーカーが本文に残っている</p></li>
+      <li><i></i><p><b>注意</b>本文中に「です・ます調」と「だ・である調」が混在している</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="verdicts" aria-labelledby="verdicts-title">
+  <div class="intro">
+    <h2 id="verdicts-title"><span>調べていないものを、</span><span>合格にしない</span></h2>
+    <p>読めないファイルが1つでもあれば、ほかに問題がなくてもPASSにはなりません。終了コードも分かれているので、スクリプトやCIからそのまま使えます。</p>
+  </div>
+  <ol class="bands">
+    <li class="pass"><button type="button" data-sample="clean"><b>PASS</b><span class="exit">0</span><span>必要な検査をすべて行い、不合格がなかった</span></button></li>
+    <li class="fail"><button type="button" data-sample="changed"><b>FAIL</b><span class="exit">1</span><span>不合格の指摘がある</span></button></li>
+    <li class="error"><button type="button" data-sample="broken"><b>ERROR</b><span class="exit">2</span><span>ファイルが壊れているなどで、検査を動かせなかった</span></button></li>
+    <li class="partial"><button type="button" data-sample="pdf"><b>PARTIAL</b><span class="exit">3</span><span>不合格はないが、できなかった検査がある</span></button></li>
+  </ol>
+</section>
+
+<section class="use" aria-labelledby="use-title">
+  <h2 id="use-title">手元で使う</h2>
+  <div class="use-grid">
+    <div class="how">
+      <p>Python 3.11以降で動きます。ほかに入れる部品はありません。</p>
+      <p class="command"><code><span>python -m pip install</span> <span>"git+https://github.com/dev-yoshitani/agent-core.git"</span></code><button type="button" data-copy>コピー</button></p>
+      <p>推敲の前と後のファイルを渡します。</p>
+      <p class="command"><code><span>agent-core check</span> <span>--profile lab-report</span> after.md <span>--before before.md</span> <span>--after after.md</span></code><button type="button" data-copy>コピー</button></p>
+      <p>Pythonからも同じ検査を呼べます。</p>
+      <pre><code>from agent_core import api
+
+report = api.run_profile(
+    "lab-report", ["after.md"],
+    before="before.md", after="after.md",
+)
+print(report.verdict)</code></pre>
+    </div>
+    <div class="screen">
+      <p class="shown">最初の見本を渡したときの画面</p>
+      <pre class="terminal"><code>Profile: lab-report
+<b>Verdict: FAIL (exit 1)</b>
+  - [PASS] text.style (79ms)
+  - [FAIL] text.fact_preservation (1ms)
+      機械検査で欠落・変更の候補を 1 件検出した。元の資料と照らして確認すること。
+      [error] [number.changed] 推敲前の「36.2 V」が推敲後に見当たらず、同じ単位の別の値（32.6 V）がある。値が変わった可能性 (before.md:1)
+        &gt; 36.2 V</code></pre>
+      <p>Wordの原稿（.docx）は見出し、本文、箇条書き、表を読み、指摘に段落の番号を付けます。ヘッダー、脚注、数式の中身は読みません。</p>
+    </div>
+  </div>
+</section>
+
+<section class="limits" aria-labelledby="limits-title">
+  <h2 id="limits-title"><span>指摘がなくても、</span><span>正しいとは限らない</span></h2>
+  <div>
+    <p>この検査が見るのは、文字として書かれた数値や名前だけです。意味が変わっていないか、内容が正しいかは分かりません。最後は元の資料と見比べてください。</p>
+    <p>AIツール向けのスキルを登録して配る機能もあります。そちらは今の機能のまま保ち、これからの開発は文章の検査とWordの読み取りに絞ります。</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="links"><a href="https://github.com/dev-yoshitani/agent-core">ソースコード</a><a href="https://github.com/dev-yoshitani/agent-core#readme">説明書</a><a href="https://github.com/dev-yoshitani/agent-core/issues">不具合の報告</a><a href="https://github.com/dev-yoshitani">作者のほかの作品</a></p>
+  <p lang="en">Agent Core compares a draft before and after editing, and lists the numbers, citations and names that changed or went missing. It is made for Japanese text and needs only Python 3.11 or later.</p>
+  <p>MIT Licenseで公開しています。このページでは<a href="https://github.com/pyodide/pyodide">Pyodide</a>（MPL 2.0）を使い、ブラウザの中でPythonを動かしています。見本の文章はすべて架空のものです。</p>
+</footer>
+<script src="app.js" type="module"></script>
+</body>
+</html>

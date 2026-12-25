@@ -2,6 +2,8 @@
 
 [![Verify](https://github.com/dev-yoshitani/agent-core/actions/workflows/verify.yml/badge.svg)](https://github.com/dev-yoshitani/agent-core/actions/workflows/verify.yml)
 
+**[ブラウザで試す](https://dev-yoshitani.github.io/agent-core/)**：推敲前と推敲後の文章を入れると、変わった数値や消えた引用がその場で分かります。
+
 A lightweight foundation for AI skill management, writing workflows, review, and quality checks.
 
 複数のドメインスキルで共通利用する **スキル管理（Skill Registry）**・**共通文章品質検査（Quality Gate）**・**執筆／レビュー共通資産（`writing/`：旧 `writing-workflow-core` を統合）** を単一リポジトリで提供するローカル基盤です。

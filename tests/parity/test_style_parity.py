@@ -3,11 +3,8 @@
 
 Parity test: `text.style` vs. the existing style auditors (WP-B, design §4.5).
 
-The existing scripts are NOT copied into this repository. They are located read-only in
-this order:
-
-1. ``load_local_config().vars["SKILL_SRC_ROOT"]``
-2. environment variable ``SKILL_SRC_ROOT``
+Legacy scripts are read from ``.work/parity`` when present. Otherwise the local
+configuration's ``SKILL_SRC_ROOT`` is searched before the environment variable.
 
 If a script cannot be found, the test is skipped with a reason (which makes verify PARTIAL).
 The scripts are run with ``-B -I`` and ``cwd`` set to a temporary directory so that nothing is
@@ -21,7 +18,6 @@ All fixtures are fictional. Every difference between the two sides must be liste
 from __future__ import annotations
 
 import json
-import os
 import re
 import subprocess
 import sys
@@ -31,7 +27,8 @@ import pytest
 
 from agent_core.checks import load_builtin_checks
 from agent_core.checks.base import CheckContext, get_check
-from agent_core.config import ConfigError, find_repo_root, load_local_config
+from agent_core.config import find_repo_root
+from tests.parity_sources import find_script
 
 REPO_ROOT = find_repo_root(Path(__file__))
 
@@ -51,34 +48,6 @@ OUT_OF_SCOPE_PREFIXES = ("count.", "citation.", "ai_note.", "db.")
 RULE_ID_RE = re.compile(r"^\[([^\]]+)\]")
 
 Key = tuple[str, "int | None"]
-
-
-# ---------------------------------------------------------------------------- locating scripts
-
-
-def _candidate_roots() -> list[tuple[str, Path]]:
-    roots: list[tuple[str, Path]] = []
-    try:
-        cfg = load_local_config()
-        val = cfg.vars.get("SKILL_SRC_ROOT", "").strip()
-        if val:
-            roots.append(("local config vars.SKILL_SRC_ROOT", Path(val).expanduser()))
-    except ConfigError:
-        pass
-    env = os.environ.get("SKILL_SRC_ROOT", "").strip()
-    if env:
-        roots.append(("env SKILL_SRC_ROOT", Path(env).expanduser()))
-    return roots
-
-
-def _find_script(rel: tuple[str, ...]) -> Path:
-    tried: list[str] = []
-    for label, root in _candidate_roots():
-        cand = root.joinpath(*rel)
-        if cand.is_file():
-            return cand
-        tried.append(f"{label}: {cand}")
-    pytest.skip("既存スクリプトが見つからないためパリティテストを実行できません: " + (" / ".join(tried) or "SKILL_SRC_ROOT（ローカル設定 vars または環境変数）が未設定"))
 
 
 def _run_existing(script: Path, fixture: Path, cwd: Path) -> dict:
@@ -308,7 +277,7 @@ CASES = {
 @pytest.mark.parametrize("case", sorted(CASES))
 def test_style_parity(case: str, tmp_path: Path) -> None:
     rel, kind, text, extra = CASES[case]
-    script = _find_script(rel)
+    script = find_script(rel)
     fixture = tmp_path / f"{case}.md"
     fixture.write_text(text, encoding="utf-8")
     work = tmp_path / "cwd"

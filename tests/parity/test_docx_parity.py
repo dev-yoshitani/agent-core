@@ -3,9 +3,10 @@
 
 Parity test: DOCX reading vs. the lab-report ``style_audit.py`` (WP-X, design §4.2).
 
-The existing script is not copied into this repository. It is located read-only like the other
-parity tests (local config ``vars.SKILL_SRC_ROOT`` -> env ``SKILL_SRC_ROOT``) and run with
-``-B -I`` in a temporary ``cwd``; if it cannot be found the test is skipped with a reason.
+Legacy scripts are read from ``.work/parity`` when present. Otherwise the local
+configuration's ``SKILL_SRC_ROOT`` is searched before the environment variable.
+The script is run with ``-B -I`` in a temporary ``cwd``. A missing script
+skips the test with a reason.
 
 Compared, on fictional DOCX files built with zipfile:
 
@@ -24,7 +25,6 @@ from __future__ import annotations
 
 import ast
 import json
-import os
 import re
 import subprocess
 import sys
@@ -34,11 +34,12 @@ import pytest
 
 from agent_core.checks import load_builtin_checks
 from agent_core.checks.base import CheckContext, get_check
-from agent_core.config import ConfigError, find_repo_root, load_local_config
+from agent_core.config import find_repo_root
 from agent_core.documents import load_text
 from tests.documents.docx_fixtures import (
     FIELD_END, cell, field, h, omath, p, r, table, textbox,
 )
+from tests.parity_sources import find_script
 
 REPO_ROOT = find_repo_root(Path(__file__))
 LAB_SCRIPT_RELS = {
@@ -53,31 +54,7 @@ LIST_RE = re.compile(r"(\[[^\]]*\])\s*$")
 Key = tuple[str, "int | str | None"]
 
 
-# ---------------------------------------------------------------------------- locating / running
-
-
-def _candidate_roots() -> list[tuple[str, Path]]:
-    roots: list[tuple[str, Path]] = []
-    try:
-        val = load_local_config().vars.get("SKILL_SRC_ROOT", "").strip()
-        if val:
-            roots.append(("local config vars.SKILL_SRC_ROOT", Path(val).expanduser()))
-    except ConfigError:
-        pass
-    env = os.environ.get("SKILL_SRC_ROOT", "").strip()
-    if env:
-        roots.append(("env SKILL_SRC_ROOT", Path(env).expanduser()))
-    return roots
-
-
-def _find_script(rel: tuple[str, ...]) -> Path:
-    tried: list[str] = []
-    for label, root in _candidate_roots():
-        cand = root.joinpath(*rel)
-        if cand.is_file():
-            return cand
-        tried.append(f"{label}: {cand}")
-    pytest.skip("既存スクリプトが見つからないため DOCX パリティを実行できません: " + (" / ".join(tried) or "SKILL_SRC_ROOT（ローカル設定 vars または環境変数）が未設定"))
+# ---------------------------------------------------------------------------- running
 
 
 def _run_existing(script: Path, args: list[str], cwd: Path) -> dict:
@@ -256,7 +233,7 @@ META_KEYS = ("heading_count", "cover_skipped", "cover_skipped_paragraphs",
 
 @pytest.fixture(params=sorted(LAB_SCRIPT_RELS))
 def lab_script(request) -> Path:
-    return _find_script(LAB_SCRIPT_RELS[request.param])
+    return find_script(LAB_SCRIPT_RELS[request.param])
 
 
 def _work(tmp_path: Path) -> Path:

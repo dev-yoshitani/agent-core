@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -127,6 +128,7 @@ def _step_compileall(repo_root: Path) -> CheckResult:
     proc = subprocess.run(
         [sys.executable, "-m", "compileall", "-q", *targets],
         cwd=repo_root,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -171,6 +173,7 @@ def _step_pytest(
         proc = subprocess.run(
             cmd,
             cwd=repo_root,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -260,6 +263,7 @@ def _step_doctor_repo(repo_root: Path) -> CheckResult:
     proc = subprocess.run(
         [sys.executable, "-m", "agent_core", "doctor", "--repo-only"],
         cwd=repo_root,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -522,7 +526,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         for step in steps:
             line = f"- [{step.status.upper()}] {step.check_id} ({step.duration_ms}ms)"
             if step.skip_reason:
-                line += f" — {step.skip_reason}"
+                line += f" - {step.skip_reason}"
             print(line)
             for f in step.findings:
                 print(f"    [{f.severity}] {f.message}")

@@ -136,6 +136,16 @@ payload = fact_report.to_json()  # schema_version, verdict, exit_code, results
 - CI では既存リポジトリや `.work/` を必要とするローカル専用パリティテスト（`tests/parity`・`tests/migration`）を必須から外す `python tools/verify.py --scope ci` を実行し、出力に「パリティ：CI では未実施（ローカル専用）」を表示します。
 - **ローカルの完了判定は必ず `python tools/verify.py`（`--scope full`）を使います。** CI の PASS をローカルの PASS の代わりにはしません。
 
+### 全体検査で使う旧版の準備（メンテナー向け）
+
+現行の奨学金スキルは Agent Core を呼ぶため、旧版との比較には移行前のスクリプトを使います。信頼できる保存済みの作業用コピーを次の場所に用意してください。いずれも Git の管理対象外です。
+
+- `.work/parity/scholarship-writing-workflow/` に移行前の `draft_audit.py` を含む旧版を置きます。
+- `.work/parity/lab-report-workflow/` には `updates/` に v1.16.1 と v2.0.0 の両方を含む版を置きます。
+- 移行テストには、別途 `.work/scholarship-writing-workflow/` で移行前の `main` を保持し、移行直後の版をチェックアウトします。共通辞書の検査には `WRITING_CORE_DIR` または `SKILL_SRC_ROOT` 配下の `writing-workflow-core` を使います。
+
+`.work/parity/` があるとき、文体・事実・DOCX の比較はその中のスクリプトだけを使います。不足があれば検査をスキップし、ほかに失敗がなければ全体判定は `PARTIAL` になります。このディレクトリがないときは従来どおり、ローカル設定、環境変数の順で `SKILL_SRC_ROOT` を探します。
+
 ## ローカル設定（`~/.agent-core/config.toml`）
 
 リポジトリには個人の絶対パスを入れず、`~/.agent-core/config.toml`（環境変数 `AGENT_CORE_CONFIG` または `AGENT_CORE_HOME` で上書き可）で変数と導入先を指定します。

@@ -183,7 +183,7 @@ def _cmd_skills(argv: Sequence[str]) -> int:
 def build_root_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agent-core",
-        description=f"Agent Core v{__version__} — Skill Registry and Quality Gate CLI.",
+        description=f"Agent Core v{__version__} - Skill Registry and Quality Gate CLI.",
     )
     parser.add_argument(
         "command",

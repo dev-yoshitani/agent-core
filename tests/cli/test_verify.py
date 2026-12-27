@@ -134,3 +134,18 @@ def test_config_validation_errors_on_invalid_utf8_toml(tmp_path: Path) -> None:
     assert "registry.toml" in files_with_errors
     assert "registry.lock.toml" in files_with_errors
     assert "profiles/demo.toml" in files_with_errors
+
+
+def test_verify_subprocess_uses_utf8_even_with_legacy_stdio(tmp_path, monkeypatch):
+    from tools.verify import _step_pytest
+
+    monkeypatch.setenv("PYTHONIOENCODING", "cp932")
+    (tmp_path / "test_encoding.py").write_text(
+        "import sys\n"
+        "def test_output():\n"
+        "    assert sys.__stdout__.encoding.lower() == 'utf-8'\n",
+        encoding="utf-8",
+    )
+    result, summary = _step_pytest(tmp_path)
+    assert result.status == "pass", result.findings
+    assert summary is not None and summary.total == 1

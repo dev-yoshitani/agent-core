@@ -3,9 +3,10 @@
 
 Parity test: `text.fact_preservation` vs. the existing compare commands (WP-C).
 
-Existing scripts are located read-only:
-``load_local_config().vars["SKILL_SRC_ROOT"]`` -> env ``SKILL_SRC_ROOT``; if not found the test
-is skipped with a reason. They are run with ``python -B -I`` from a temporary cwd and never copied:
+Legacy scripts are read from ``.work/parity`` when present. Otherwise the local
+configuration's ``SKILL_SRC_ROOT`` is searched before the environment variable.
+If a script is missing the test is skipped with a reason. Scripts run with
+``python -B -I`` from a temporary cwd and are never copied:
 
 - lab-report ``style_audit.py compare BEFORE AFTER --no-yomiyasu-check --json``
 - scholarship ``draft_audit.py compare BEFORE AFTER --json``
@@ -18,7 +19,6 @@ from __future__ import annotations
 
 import ast
 import json
-import os
 import re
 import subprocess
 import sys
@@ -28,7 +28,7 @@ import pytest
 
 from agent_core.checks import load_builtin_checks
 from agent_core.checks.base import CheckContext, get_check
-from agent_core.config import ConfigError, load_local_config
+from tests.parity_sources import find_script
 
 LAB_SCRIPT_REL = (
     "lab-report-workflow", "updates", "v2.0.0", "upgrade", "payload", "scripts", "style_audit.py",
@@ -44,31 +44,7 @@ LIST_RE = re.compile(r"(\[[^\[\]]*\])\s*$")
 Item = tuple[str, str]
 
 
-# ---------------------------------------------------------------------------- locating / running
-
-
-def _candidate_roots() -> list[tuple[str, Path]]:
-    roots: list[tuple[str, Path]] = []
-    try:
-        val = load_local_config().vars.get("SKILL_SRC_ROOT", "").strip()
-        if val:
-            roots.append(("local config vars.SKILL_SRC_ROOT", Path(val).expanduser()))
-    except ConfigError:
-        pass
-    env = os.environ.get("SKILL_SRC_ROOT", "").strip()
-    if env:
-        roots.append(("env SKILL_SRC_ROOT", Path(env).expanduser()))
-    return roots
-
-
-def _find_script(rel: tuple[str, ...]) -> Path:
-    tried = []
-    for label, root in _candidate_roots():
-        cand = root.joinpath(*rel)
-        if cand.is_file():
-            return cand
-        tried.append(f"{label}: {cand}")
-    pytest.skip("既存スクリプトが見つからないためパリティテストを実行できません: " + (" / ".join(tried) or "SKILL_SRC_ROOT（ローカル設定 vars または環境変数）が未設定"))
+# ---------------------------------------------------------------------------- running
 
 
 def _snapshot(directory: Path) -> dict[str, tuple[int, int]]:
@@ -267,7 +243,7 @@ CASES = {
 @pytest.mark.parametrize("case", sorted(CASES))
 def test_fact_parity(case: str, tmp_path: Path) -> None:
     rel, before_text, after_text, extra_args, normalise, options = CASES[case]
-    script = _find_script(rel)
+    script = find_script(rel)
     before = tmp_path / "before.md"
     after = tmp_path / "after.md"
     before.write_text(before_text, encoding="utf-8")

@@ -78,6 +78,38 @@ def test_sync_lifecycle(setup, capsys):
     assert state(setup, capsys) == "source_missing"
 
 
+def test_status_reads_state_once_per_command(setup, monkeypatch, capsys):
+    _, target, home, config, registry = setup
+    other = target.with_name("other")
+    with config.open("a", encoding="utf-8") as stream:
+        stream.write(f'other = "{other.as_posix()}"\n')
+    registry.write_text(registry.read_text(encoding="utf-8").replace(
+        '["codex"]', '["codex", "other"]'), encoding="utf-8")
+    for base in (target, other):
+        (base / "sample").mkdir(parents=True)
+    calls = []
+    records = {"other/sample": "previous"}
+
+    def read_state(path):
+        calls.append(path)
+        return records.copy()
+
+    monkeypatch.setattr("agent_core.registry.read_state", read_state)
+    assert state(setup, capsys) == "unlocked"
+    assert calls == []
+    assert run(setup, "lock") == 0
+    capsys.readouterr()
+    assert run(setup, "status", "--json") == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [row["status"] for row in rows] == ["outdated", "modified_locally"]
+    assert calls == [home]
+    records.clear()
+    assert run(setup, "list", "--json") == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [row["status"] for row in rows] == ["outdated", "outdated"]
+    assert calls == [home, home]
+
+
 def test_dirty_lock(setup):
     source = setup[0]
     (source / "untracked").write_bytes(b"fixture")

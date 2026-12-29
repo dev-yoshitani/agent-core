@@ -275,6 +275,7 @@ def run(args):
         return "PASS"
 
     rows = []
+    state_snapshot = None
     partial = False
     for skill in selected:
         skill_name = skill["name"]
@@ -296,7 +297,9 @@ def run(args):
                 elif dest is None:
                     status = "unknown"
                 else:
-                    status = target_state(dest, entry, install, read_state(home).get(key))
+                    if state_snapshot is None:
+                        state_snapshot = read_state(home)
+                    status = target_state(dest, entry, install, state_snapshot.get(key))
                 fixed = entry or {}
                 rows.append({
                     "name": skill_name, "install": install, "target": target,

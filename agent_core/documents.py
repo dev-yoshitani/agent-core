@@ -322,8 +322,10 @@ class _Converter:
         """Text of one cell (nested tables included) and its non-empty paragraph count."""
         texts: list[str] = []
         weight = 0
+        # Index excluded paragraphs once per cell, including boxes in nested tables.
+        boxed = {p for box in tc.iter(W + "txbxContent") for p in box.iter(W + "p")}
         for q in tc.iter(W + "p"):
-            if self._inside_textbox(tc, q):
+            if q in boxed:
                 continue
             self.para_no += 1
             t = self._para_text(q).text
@@ -331,13 +333,6 @@ class _Converter:
                 texts.append(t)
                 weight += 1
         return " ".join(texts).replace("|", "｜"), weight
-
-    @staticmethod
-    def _inside_textbox(root: ET.Element, target: ET.Element) -> bool:
-        for box in root.iter(W + "txbxContent"):
-            if any(q is target for q in box.iter(W + "p")):
-                return True
-        return False
 
     def _table(self, tbl: ET.Element) -> None:
         self.table_no += 1

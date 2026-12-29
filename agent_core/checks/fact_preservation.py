@@ -358,19 +358,32 @@ def compare(before: Extracted, after: Extracted, *, strict_refs: bool = False) -
 
     # numbers
     lost = [t for k, t in before.numbers.items() if k not in after.numbers]
-    new = [t for k, t in after.numbers.items() if k not in before.numbers]
+    # Keep the first three examples per lookup in document order. The empty
+    # unit groups bare numbers, which cannot be candidates for a unit change.
+    by_unit: dict[str, list[str]] = {}
+    by_value: dict[str, list[str]] = {}
+    if lost:
+        for key, candidate in after.numbers.items():
+            if key in before.numbers:
+                continue
+            value, unit = candidate.extra
+            examples = by_unit.setdefault(unit, [])
+            if len(examples) < 3:
+                examples.append(candidate.display)
+            if unit:
+                examples = by_value.setdefault(value, [])
+                if len(examples) < 3:
+                    examples.append(candidate.display)
     for tok in lost:
         value, unit = tok.extra
         if unit:
-            same_unit = [n for n in new if n.extra[1] == unit]
-            same_value = [n for n in new if n.extra[0] == value and n.extra[1]]
-            if same_unit:
-                shown = "、".join(n.display for n in same_unit[:3])
+            if unit in by_unit:
+                shown = "、".join(by_unit[unit])
                 out.append(Diff("number.changed", "error",
                                 f"推敲前の「{tok.display}」が推敲後に見当たらず、同じ単位の別の値（{shown}）がある。値が変わった可能性",
                                 "before", tok.line, tok.display))
-            elif same_value:
-                shown = "、".join(n.display for n in same_value[:3])
+            elif value in by_value:
+                shown = "、".join(by_value[value])
                 out.append(Diff("number.unit_changed", "error",
                                 f"推敲前の「{tok.display}」が推敲後に見当たらず、同じ数値で単位が違うもの（{shown}）がある。単位が変わった可能性",
                                 "before", tok.line, tok.display))
@@ -379,9 +392,8 @@ def compare(before: Extracted, after: Extracted, *, strict_refs: bool = False) -
                                 f"推敲前の単位付き数値「{tok.display}」が推敲後に見当たらない",
                                 "before", tok.line, tok.display))
         else:
-            bare_new = [n for n in new if not n.extra[1]]
-            if bare_new:
-                shown = "、".join(n.display for n in bare_new[:3])
+            if "" in by_unit:
+                shown = "、".join(by_unit[""])
                 out.append(Diff("number.bare_changed", "warning",
                                 f"推敲前の数値「{tok.display}」が推敲後に見当たらず、別の数値（{shown}）がある",
                                 "before", tok.line, tok.display))

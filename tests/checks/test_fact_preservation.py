@@ -69,6 +69,50 @@ def _by_id(res: CheckResult, rule_id: str):
     return [f for f in res.findings if f.message.startswith(f"[{rule_id}]")]
 
 
+def test_number_candidates_in_input_order(tmp_path: Path) -> None:
+    res = _pair(
+        tmp_path,
+        "1mm 2kg 3 4cm 5mm",
+        "5mm 1kg 2 2m 8mm 6mm 9mm 7mm 2s 2g 2h 8 9 10 4",
+    )
+    assert _ids(res) == [
+        "number.changed", "number.changed", "number.bare_changed", "number.dropped",
+    ]
+    assert "（8 mm、6 mm、9 mm）" in res.findings[0].message
+    assert "（1 kg）" in res.findings[1].message
+    assert "（2、8、9）" in res.findings[2].message
+    changed = _pair(tmp_path, "2kg", "2 2m 2s 2g 2h")
+    assert _ids(changed) == ["number.unit_changed"]
+    assert "（2 m、2 s、2 g）" in changed.findings[0].message
+
+
+def test_number_comparison_bounds_candidate_reads() -> None:
+    from dataclasses import replace
+
+    from agent_core.checks.fact_preservation import compare, extract
+
+    # Count candidate accesses instead of relying on wall-clock timings.
+    reads = 0
+
+    class CountedParts(tuple):
+        def __iter__(self):
+            nonlocal reads
+            reads += 1
+            return super().__iter__()
+
+        def __getitem__(self, index):
+            nonlocal reads
+            reads += 1
+            return super().__getitem__(index)
+
+    before = extract("\n".join(f"{i}mm" for i in range(100)), ())
+    after = extract("\n".join(f"{i}mm" for i in range(100, 200)), ())
+    for key, token in after.numbers.items():
+        after.numbers[key] = replace(token, extra=CountedParts(token.extra))
+    assert len(compare(before, after)) == 100
+    assert 0 < reads <= 4 * len(after.numbers)
+
+
 # ---------------------------------------------------------------- contract
 
 

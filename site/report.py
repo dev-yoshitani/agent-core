@@ -36,6 +36,8 @@ class _Places:
         self.units = list(accumulate((2 if ord(c) > 0xFFFF else 1 for c in text), initial=0))
         self.next: dict[int, int] = {}
         self.known: dict[int, list[int]] = {}
+        self._folded_text: str | None = None
+        self._back: list[int] | None = None
 
     def _letters(self, seg: style.Segment) -> list[int]:
         """Index in the line of every letter of a segment, which is the line without Markdown marks."""
@@ -62,10 +64,14 @@ class _Places:
         if not letters or end <= start:
             return None
         if folded:
-            back = [i for i, c in enumerate(seg.text) for _ in unicodedata.normalize("NFKC", c)]
-            if len(back) != len(unicodedata.normalize("NFKC", seg.text)):
+            # Facts arrive in segment order. Only retain the most recent map.
+            if seg.text != self._folded_text:
+                back = [i for i, c in enumerate(seg.text) for _ in unicodedata.normalize("NFKC", c)]
+                self._back = back if len(back) == len(unicodedata.normalize("NFKC", seg.text)) else None
+                self._folded_text = seg.text
+            if self._back is None:
                 return None  # Letters were joined, so the count no longer lines up.
-            start, end = back[start], back[end - 1] + 1
+            start, end = self._back[start], self._back[end - 1] + 1
         base = self.starts[seg.line - 1]
         return self.units[base + letters[start]], self.units[base + letters[end - 1] + 1]
 

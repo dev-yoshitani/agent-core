@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import tomllib
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -51,6 +52,23 @@ SCH_ONLY_RULE_IDS = {
 }
 # FAIL in both existing scripts with identical patterns -> common + error.
 COMMON_ERROR_RULE_IDS = {"ai_perspective.excerpt_only", "ai_perspective.self_ignorance"}
+
+
+def test_strip_inline_md_skips_link_scans_without_delimiter() -> None:
+    from agent_core.checks import text_style
+
+    # Unclosed brackets can trigger a scan of the remaining line at each '['.
+    prefix = "[abc" * 100
+    with patch.object(text_style, "re", wraps=re) as regex:
+        result = text_style.strip_inline_md(prefix + "**太字** __強調__ `語`")
+        regex.sub.assert_not_called()
+    assert result == prefix + "太字 強調 語"
+
+
+def test_strip_inline_md_keeps_link_and_image_labels() -> None:
+    from agent_core.checks.text_style import strip_inline_md
+
+    assert strip_inline_md("[**資料**](page) ![図](img) ![](icon)") == "資料 図 "
 
 
 def _write(tmp_path: Path, name: str, text: str, *, bom: bool = False) -> Path:

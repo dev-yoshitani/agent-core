@@ -161,3 +161,27 @@ def test_failed_state_write_restores_original(setup, monkeypatch):
     assert run(setup, "sync", "--apply") == 2
     assert snapshot(setup[1]) == before
     assert not list((setup[2] / "backups").glob("*/codex/sample"))
+
+
+def test_head_is_shared_only_for_same_source_in_one_listing(setup, monkeypatch, capsys):
+    source, target, _, _, registry = setup
+    target.mkdir()
+    skills = [(source, "first"), (source, "second"), (target, "third")]
+    registry.write_text("".join(
+        f'[[skill]]\nname="{name}"\nsource="{path.as_posix()}"\nskill_dir="{name}"\n'
+        'install="copy"\ntargets=["codex"]\n'
+        for path, name in skills
+    ), encoding="utf-8")
+    calls = []
+
+    def read_head(path):
+        calls.append(path)
+        return ("a" if path == source else "b") * 40
+
+    monkeypatch.setattr("agent_core.registry.head", read_head)
+    for command in ("list", "status"):
+        calls.clear()
+        assert run(setup, command, "--json") == 0
+        rows = json.loads(capsys.readouterr().out)
+        assert [row["source_commit"] for row in rows] == ["a" * 40, "a" * 40, "b" * 40]
+        assert calls == [source, target]

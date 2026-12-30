@@ -225,10 +225,13 @@ def source_location(config, skill):
     return resolve_path_template(skill["source"], config.vars), relative_dir(skill.get("skill_dir", "."))
 
 
-def inspect_source(config, skill, entry):
+def inspect_source(config, skill, entry, source_heads):
     try:
         source, skill_dir = source_location(config, skill)
-        current = head(source)
+        key = str(source)
+        if key not in source_heads:
+            source_heads[key] = head(source)
+        current = source_heads[key]
         with source_tree(source, skill_dir, entry["commit"] if entry else "") as tree:
             if not tree.is_dir():
                 return False, current
@@ -249,6 +252,8 @@ def run(args):
     command = args.skills_command
     config = load_local_config(args.config)
     home = default_agent_core_home()
+    # One HEAD per source in this listing. Each skill still checks its own tree.
+    source_heads = {}
     skills = read_toml(registry_path)["skill"]
     name = getattr(args, "name", None)
     requested = getattr(args, "target", None)
@@ -282,7 +287,7 @@ def run(args):
         install = skill["install"]
         entry = locks.get(skill_name)
         if command in {"list", "status"}:
-            available, current = inspect_source(config, skill, entry)
+            available, current = inspect_source(config, skill, entry, source_heads)
         for target in skill["targets"]:
             if requested and target != requested:
                 continue

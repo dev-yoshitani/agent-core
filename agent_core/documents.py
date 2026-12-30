@@ -181,13 +181,18 @@ class _StyleTable:
         return bool(sid) and self.names.get(sid or "", "") == "caption"
 
     def numbered(self, sid: str | None) -> bool:
+        if not sid or sid in self.num or sid not in self.based_on:
+            return self.num.get(sid, False) if sid else False
         seen: set[str] = set()
-        while sid and sid not in seen:
+        while sid and sid not in seen and sid not in self.num:
             seen.add(sid)
-            if sid in self.num:
-                return self.num[sid]
             sid = self.based_on.get(sid)
-        return False
+        # All visited styles inherit the same value. Missing parents and
+        # cycles without an explicit setting resolve to unnumbered.
+        value = self.num.get(sid, False) if sid else False
+        for child in seen:
+            self.num[child] = value
+        return value
 
 
 # ---------------------------------------------------------------------------- conversion

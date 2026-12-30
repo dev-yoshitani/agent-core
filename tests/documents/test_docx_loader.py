@@ -151,6 +151,28 @@ def test_markdown_like_paragraph_is_escaped(tmp_path: Path) -> None:
 # ---------------------------------------------------------------- lists (X3)
 
 
+def test_numbering_reuses_resolved_parents_and_stops_at_cycles() -> None:
+    from agent_core.documents import _StyleTable
+
+    calls = []
+
+    class Parents(dict):
+        def get(self, key):
+            calls.append(key)
+            return super().get(key)
+
+    styles = _StyleTable(None)
+    styles.num = {"list": True, "disabled": False}
+    styles.based_on = Parents(
+        a="b", b="list", c="b", disabled="list", d="disabled", x="y", y="x"
+    )
+    for _ in range(10):
+        assert styles.numbered("a") and styles.numbered("c")
+        assert not styles.numbered("d")
+        assert not styles.numbered("x") and not styles.numbered("y")
+    assert len(calls) <= 6
+
+
 def test_numbered_paragraphs_become_bullets(tmp_path: Path) -> None:
     body = (
         h(1, "章")

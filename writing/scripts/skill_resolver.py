@@ -39,6 +39,9 @@ def parse_frontmatter_version(skill_md: Path) -> str | None:
     if not skill_md.is_file():
         return None
     text = skill_md.read_text(encoding="utf-8", errors="replace")
+    # Avoid backtracking across blank lines in an unterminated header.
+    if "\n---" not in text:
+        return None
     m = re.match(r"\A---\s*\r?\n(.*?)\r?\n---", text, re.DOTALL)
     if not m:
         return None

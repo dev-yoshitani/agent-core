@@ -214,7 +214,7 @@ class _Converter:
         self.items: list[_Item] = []
         self.para_no = 0
         self.table_no = 0
-        self.fields: list[list[str]] = []  # open complex fields: collected instruction text
+        self.fields: list[str] = []  # uppercased instruction prefix per open complex field
         self.counts = {
             "math_count": 0,
             "toc_paragraphs_skipped": 0,
@@ -229,7 +229,7 @@ class _Converter:
     # ------------------------------------------------------------------ runs
 
     def _in_toc_field(self) -> bool:
-        return any("".join(f).strip().upper().startswith("TOC") for f in self.fields)
+        return "TOC" in self.fields
 
     def _para_text(self, p: ET.Element) -> _ParaText:
         parts: list[str] = []
@@ -255,15 +255,21 @@ class _Converter:
             if tag == W + "fldChar":
                 ftype = node.get(W + "fldCharType")
                 if ftype == "begin":
-                    self.fields.append([])
+                    self.fields.append("")
                 elif ftype == "end" and self.fields:
                     self.fields.pop()
                 if self._in_toc_field():
                     toc = True
                 return
             if tag == W + "instrText":
-                if self.fields:
-                    self.fields[-1].append(node.text or "")
+                if self.fields and len(self.fields[-1]) < 3:
+                    # Only the first three characters after leading whitespace matter.
+                    # Spaces between instruction fragments must still count.
+                    prefix = self.fields[-1]
+                    chunk = node.text or ""
+                    if not prefix:
+                        chunk = chunk.lstrip()
+                    self.fields[-1] = (prefix + chunk[:3].upper())[:3]
                 if self._in_toc_field():
                     toc = True
                 return

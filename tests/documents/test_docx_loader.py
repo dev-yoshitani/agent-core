@@ -377,3 +377,31 @@ def test_bibliography_heading_is_kept_for_exclude_sections(tmp_path: Path) -> No
     lt = _load(tmp_path, h(1, "章") + p("本文である。") + h(1, "参考文献") + p("[1] 架空文献"))
     assert _lines(lt) == ["# 章", "本文である。", "# 参考文献", "[1] 架空文献"]
     assert lt.meta["heading_count"] == 2
+
+
+def test_complex_field_keeps_only_toc_prefix(tmp_path: Path, monkeypatch) -> None:
+    from agent_core.documents import _Converter
+
+    widths = []
+    original = _Converter._in_toc_field
+
+    def observe(self):
+        widths.extend(len("".join(f)) for f in self.fields)
+        return original(self)
+
+    monkeypatch.setattr(_Converter, "_in_toc_field", observe)
+
+    def fragments(*chunks):
+        begin = '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+        return begin + "".join(f"<w:r><w:instrText>{s}</w:instrText></w:r>" for s in chunks)
+
+    body = (
+        p(inner=fragments("  ", " t", "O", "c", *[" option"] * 64) + field("PAGE", "hidden"))
+        + p(inner=r("hidden too") + FIELD_END)
+        + p(inner=fragments("T", " ", "OC") + r("visible") + FIELD_END)
+        + p(inner=fragments(" ADDIN", *[" data"] * 64) + r("result") + FIELD_END)
+    )
+    loaded = _load(tmp_path, body)
+    assert _lines(loaded) == ["visible", "result"]
+    assert loaded.meta["toc_paragraphs_skipped"] == 2
+    assert max(widths) <= 3

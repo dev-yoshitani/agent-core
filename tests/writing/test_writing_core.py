@@ -21,6 +21,17 @@ import skill_resolver  # noqa: E402
 
 
 class TestWritingCore(unittest.TestCase):
+    def test_frontmatter_skips_regex_without_closing_delimiter(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "SKILL.md"
+            header = "---\n" + "\n" * 100 + "version: 2.3.4\n"
+            path.write_text(header, encoding="utf-8")
+            with mock.patch.object(skill_resolver, "re", wraps=skill_resolver.re) as regex:
+                self.assertIsNone(skill_resolver.parse_frontmatter_version(path))
+                regex.match.assert_not_called()
+            path.write_text(header + "---\n", encoding="utf-8")
+            self.assertEqual(skill_resolver.parse_frontmatter_version(path), "2.3.4")
+
     def test_vendor_skills_match_canonical_manifest(self):
         mf = skill_resolver.load_manifest()
         self.assertEqual(mf.get("core_version"), "1.0.0")

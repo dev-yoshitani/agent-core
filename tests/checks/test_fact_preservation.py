@@ -356,6 +356,44 @@ def test_reference_in_bibliography_is_not_counted(tmp_path: Path) -> None:
 # ---------------------------------------------------------------- parenthetical sources
 
 
+def test_source_match_precedence_and_input_order(tmp_path: Path) -> None:
+    res = _pair(
+        tmp_path,
+        "(demo, 2021) (demo, 2022) (test, 2021 p3)",
+        "(demo, 2021) (dema, 2022) (demo, 2024) (demo, 2023) "
+        "(tesy, 2021 p4) (testa, 2021 p3) (testb, 2021 p3)",
+    )
+    assert _ids(res) == ["source.changed", "source.changed"]
+    assert "(demo, 2024)" in res.findings[0].message
+    assert "(testa, 2021 p3)" in res.findings[1].message
+
+
+def test_source_comparison_bounds_candidate_reads() -> None:
+    from dataclasses import replace
+
+    from agent_core.checks.fact_preservation import compare, extract
+
+    reads = 0
+
+    class CountedParts(tuple):
+        def __getitem__(self, index):
+            nonlocal reads
+            reads += 1
+            return super().__getitem__(index)
+
+        def __iter__(self):
+            nonlocal reads
+            reads += 1
+            return super().__iter__()
+
+    before = extract("\n".join(f"(demo{i}, 2020)" for i in range(100)), ())
+    after = extract("\n".join(f"(item{i}, 2021)" for i in range(100)), ())
+    for key, token in after.sources.items():
+        after.sources[key] = replace(token, extra=CountedParts(token.extra))
+    assert len(compare(before, after)) == 100
+    assert 0 < reads <= 4 * len(after.sources)
+
+
 def test_source_dropped_is_warning(tmp_path: Path) -> None:
     res = _pair(tmp_path, "この傾向は知られている（架空 2023）。\n", "この傾向は知られている。\n")
     hits = _by_id(res, "source.dropped")

@@ -124,6 +124,7 @@ def local_checks(skills, locks, config_path, git_path):
     warnings = []
     errors = []
     missing = []
+    commit_checks = {}
     for target in targets:
         try:
             if resolve_target_path(config.targets.get(target, "")) is None:
@@ -140,8 +141,13 @@ def local_checks(skills, locks, config_path, git_path):
         commit = locks.get(name, {}).get("commit", "")
         if not source.is_dir():
             missing.append(note(f"Missing source for {name}: {source}"))
-        elif commit and git_path and not has_commit(git_path, source, commit):
-            missing.append(note(f"Missing locked commit for {name}: {commit}"))
+        elif commit and git_path:
+            # Keep source spelling distinct even on case-sensitive Windows directories.
+            key = (str(source), commit)
+            if key not in commit_checks:
+                commit_checks[key] = has_commit(git_path, source, commit)
+            if not commit_checks[key]:
+                missing.append(note(f"Missing locked commit for {name}: {commit}"))
     status = "error" if errors else "warn" if warnings else "pass"
     findings = result("config", status, errors)
     findings.findings.extend(result("config", "warn", warnings).findings)

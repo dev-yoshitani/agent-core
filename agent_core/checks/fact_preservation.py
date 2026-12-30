@@ -334,9 +334,25 @@ def _similar(a: str, b: str) -> float:
     return difflib.SequenceMatcher(None, a, b).ratio()
 
 
-def _best_match(key: str, candidates: Iterable[str]) -> str | None:
+def _new_candidates(before: dict[str, Token], after: dict[str, Token]) -> dict[str, set[str]]:
+    if before.keys() <= after.keys():
+        return {}  # No missing keys need a partner.
+    return {key: set(key) for key in after if key not in before}
+
+
+def _best_match(key: str, candidates: dict[str, set[str]]) -> str | None:
+    if not candidates:
+        return None
     best, best_r = None, 0.0
-    for c in candidates:
+    chars = set(key)
+    repeats = len(key) - len(chars)
+    for c, other in candidates.items():
+        # Each distinct matched character must occur on both sides. Additional
+        # matches consume repeats on both sides, even when order is ignored.
+        limit = len(chars & other) + min(repeats, len(c) - len(other))
+        upper = 2 * limit / (len(key) + len(c))
+        if upper < SIMILAR_RATIO or upper <= best_r:
+            continue
         r = _similar(key, c)
         if r > best_r:
             best, best_r = c, r
@@ -442,7 +458,7 @@ def compare(before: Extracted, after: Extracted, *, strict_refs: bool = False) -
                             "before", tok.line, tok.display))
 
     # proper nouns
-    new_nouns = [k for k in after.nouns if k not in before.nouns]
+    new_nouns = _new_candidates(before.nouns, after.nouns)
     for k, tok in before.nouns.items():
         if k in after.nouns:
             continue
@@ -457,7 +473,7 @@ def compare(before: Extracted, after: Extracted, *, strict_refs: bool = False) -
                             "before", tok.line, tok.display))
 
     # quotations
-    new_quotes = [k for k in after.quotes if k not in before.quotes]
+    new_quotes = _new_candidates(before.quotes, after.quotes)
     for k, tok in before.quotes.items():
         if k in after.quotes:
             continue

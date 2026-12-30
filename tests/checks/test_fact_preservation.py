@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -111,6 +112,23 @@ def test_number_comparison_bounds_candidate_reads() -> None:
         after.numbers[key] = replace(token, extra=CountedParts(token.extra))
     assert len(compare(before, after)) == 100
     assert 0 < reads <= 4 * len(after.numbers)
+
+
+def test_best_match_skips_impossible_candidates_and_keeps_first_tie(tmp_path: Path) -> None:
+    from agent_core.checks import fact_preservation as facts
+
+    # Both possible partners share three of five characters, exactly the threshold.
+    with patch.object(facts, "_similar", wraps=facts._similar) as score:
+        result = _pair(tmp_path, "Abbbc", "Zyxwv\nAbbde\nAbbfg")
+    assert _ids(result) == ["noun.changed"]
+    assert "「Abbde」" in result.findings[0].message
+    score.assert_called_once_with("Abbbc", "Abbde")
+
+
+def test_best_match_counts_repeated_characters_and_prefers_higher_score(tmp_path: Path) -> None:
+    result = _pair(tmp_path, "「あああああああいいう」", "「ああああああけけけけ」\n「あああああああいいえ」")
+    assert _ids(result) == ["quote.changed"]
+    assert "「あああああああいいえ」" in result.findings[0].message
 
 
 # ---------------------------------------------------------------- contract

@@ -22,18 +22,30 @@ def linked(path):
     return path.is_symlink() or getattr(path, "is_junction", lambda: False)()
 
 
+def _skill_files(root):
+    pending = [root]
+    while pending:
+        directory = pending.pop()
+        if linked(directory):
+            raise Refused(f"Linked entry in skill: {directory.relative_to(root)}")
+        for path in directory.iterdir():
+            if path.name == ".git":
+                continue
+            if path.is_dir():
+                pending.append(path)
+            else:
+                yield path
+
+
 def tree_hash(root):
     digest = hashlib.sha256()
     if not root.is_dir() or linked(root):
         raise Refused(f"Invalid skill directory: {root}")
-    for path in sorted(root.rglob("*"), key=lambda p: p.relative_to(root).as_posix()):
+    # The digest uses global POSIX path order, independent of traversal order.
+    for path in sorted(_skill_files(root), key=lambda p: p.relative_to(root).as_posix()):
         relative = path.relative_to(root)
-        if ".git" in relative.parts:
-            continue
         if linked(path):
             raise Refused(f"Linked entry in skill: {relative}")
-        if path.is_dir():
-            continue
         if not path.is_file():
             raise Refused(f"Unsupported file: {relative}")
         data = path.read_bytes()

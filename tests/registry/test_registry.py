@@ -166,6 +166,39 @@ def test_guidance(setup, capsys, mode):
     assert state(setup, capsys) == "up_to_date"
 
 
+def test_tree_hash_prunes_git_and_sorts_by_relative_path(tmp_path, monkeypatch):
+    import os
+    from pathlib import Path
+
+    expected = hashlib.sha256()
+    for name in ("a.txt", "a/z", "b/.gitkeep"):
+        path = tmp_path / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(b"x")
+        expected.update(name.encode("utf-8") + b"\0" + (1).to_bytes(8, "big") + b"x")
+    for folder in (tmp_path, tmp_path / "b"):
+        (folder / ".git").mkdir()
+        (folder / ".git" / "ignored").write_bytes(b"ignored")
+    scandir = os.scandir
+
+    def checked(path):
+        assert Path(path).name != ".git"
+        return scandir(path)
+
+    monkeypatch.setattr(os, "scandir", checked)
+    assert tree_hash(tmp_path) == "sha256:" + expected.hexdigest()
+
+
+def test_tree_hash_refuses_linked_directories(tmp_path, monkeypatch):
+    from agent_core.registry import storage
+
+    linked = tmp_path / "linked"
+    linked.mkdir()
+    monkeypatch.setattr(storage, "linked", lambda path: path == linked)
+    with pytest.raises(storage.Refused, match="Linked entry"):
+        tree_hash(tmp_path)
+
+
 def test_raw_hash(tmp_path):
     nested = tmp_path / "sub"
     nested.mkdir()

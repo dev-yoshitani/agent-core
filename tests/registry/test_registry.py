@@ -5,7 +5,7 @@ import subprocess
 import pytest
 
 from agent_core.cli import main
-from agent_core.registry import tree_hash
+from agent_core.registry import read_state, tree_hash, write_state
 
 
 def git(path, *args):
@@ -78,7 +78,8 @@ def test_sync_lifecycle(setup, capsys):
     assert state(setup, capsys) == "source_missing"
 
 
-def test_status_reads_state_once_per_command(setup, monkeypatch, capsys):
+@pytest.fixture
+def two_targets(setup):
     _, target, home, config, registry = setup
     other = target.with_name("other")
     with config.open("a", encoding="utf-8") as stream:
@@ -87,6 +88,12 @@ def test_status_reads_state_once_per_command(setup, monkeypatch, capsys):
         '["codex"]', '["codex", "other"]'), encoding="utf-8")
     for base in (target, other):
         (base / "sample").mkdir(parents=True)
+    return setup
+
+
+def test_status_reads_state_once_per_command(two_targets, monkeypatch, capsys):
+    setup = two_targets
+    home = setup[2]
     calls = []
     records = {"other/sample": "previous"}
 
@@ -108,6 +115,28 @@ def test_status_reads_state_once_per_command(setup, monkeypatch, capsys):
     rows = json.loads(capsys.readouterr().out)
     assert [row["status"] for row in rows] == ["outdated", "outdated"]
     assert calls == [home, home]
+
+
+@pytest.mark.parametrize("command,existing", [("status", True), ("list", False)])
+def test_refresh_state_after_concurrent_write(two_targets, monkeypatch, capsys, command, existing):
+    setup = two_targets
+    home = setup[2]
+    home.mkdir()
+    assert run(setup, "lock") == 0
+    if existing:
+        write_state(home, {"codex/sample": "previous"})
+
+    def concurrent_read(path):
+        records = read_state(path)
+        if "other/sample" not in records:
+            write_state(path, {"other/sample": "previous"})
+        return records
+
+    monkeypatch.setattr("agent_core.registry.read_state", concurrent_read)
+    capsys.readouterr()
+    assert run(setup, command, "--json") == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert rows[1]["status"] == "modified_locally"
 
 
 def test_dirty_lock(setup):

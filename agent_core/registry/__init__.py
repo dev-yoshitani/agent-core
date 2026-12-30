@@ -90,6 +90,14 @@ def read_state(home):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
+def _state_signature(home):
+    try:
+        info = (home / "state.json").stat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
 @contextmanager
 def mutation(root):
     root.mkdir(parents=True, exist_ok=True)
@@ -276,6 +284,7 @@ def run(args):
 
     rows = []
     state_snapshot = None
+    state_signature = None
     partial = False
     for skill in selected:
         skill_name = skill["name"]
@@ -297,8 +306,12 @@ def run(args):
                 elif dest is None:
                     status = "unknown"
                 else:
-                    if state_snapshot is None:
+                    # Stat before reading so a concurrent replacement cannot give
+                    # an old snapshot the signature of the new file.
+                    signature = _state_signature(home)
+                    if state_snapshot is None or signature != state_signature:
                         state_snapshot = read_state(home)
+                        state_signature = signature
                     status = target_state(dest, entry, install, state_snapshot.get(key))
                 fixed = entry or {}
                 rows.append({

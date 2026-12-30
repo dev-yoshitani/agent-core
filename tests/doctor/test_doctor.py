@@ -89,6 +89,35 @@ def test_config_and_source(repo, capsys, monkeypatch):
     assert run(capsys, "--config", str(config))[0] == 0
 
 
+def test_commit_checks_shared_only_within_one_diagnosis(tmp_path, monkeypatch):
+    lower, upper = tmp_path / "source", tmp_path / "Source"
+    lower.mkdir()
+    upper.mkdir(exist_ok=True)
+    a, b = "a" * 40, "b" * 40
+    pairs = [(lower, a), (lower, a), (lower, b), (upper, a)]
+    skills = [{"name": f"demo{i}", "source": str(path), "targets": ["codex"]}
+              for i, (path, _) in enumerate(pairs)]
+    locks = {f"demo{i}": {"commit": commit} for i, (_, commit) in enumerate(pairs)}
+    calls = []
+    available = False
+
+    def probe(executable, source, commit):
+        calls.append((str(source), commit))
+        return available or (str(source), commit) != (str(lower), a)
+
+    monkeypatch.setattr(doctor, "has_commit", probe)
+    config = tmp_path / "absent.toml"
+    _, sources = doctor.local_checks(skills, locks, config, "git")
+    assert [f.message for f in sources.findings] == [
+        f"Missing locked commit for demo0: {a}", f"Missing locked commit for demo1: {a}"]
+    expected = [(str(lower), a), (str(lower), b), (str(upper), a)]
+    assert calls == expected
+    available = True
+    _, sources = doctor.local_checks(skills, locks, config, "git")
+    assert sources.status == "pass"
+    assert calls == expected * 2
+
+
 def test_scans(repo, capsys):
     path = "C" + ":\\fixture\\file"
     write(repo, "docs/design.md", path)

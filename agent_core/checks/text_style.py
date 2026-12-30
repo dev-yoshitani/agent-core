@@ -484,8 +484,10 @@ _FENCE_RE = re.compile(r"^(```|~~~)")
 
 
 def strip_inline_md(text: str) -> str:
-    text = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", text)
-    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    # Both patterns require this delimiter. Avoid rescanning unmatched '[' tails.
+    if "](" in text:
+        text = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", text)
+        text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     return text.replace("**", "").replace("__", "").replace("`", "")
 
 

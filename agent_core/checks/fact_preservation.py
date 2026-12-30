@@ -412,16 +412,24 @@ def compare(before: Extracted, after: Extracted, *, strict_refs: bool = False) -
                                 "before", tok.line, k))
 
     # parenthetical sources
-    new_src = [t for k, t in after.sources.items() if k not in before.sources]
+    # Keep the first exact name and the original order of fallback candidates.
+    first_by_name: dict[str, Token] = {}
+    by_year_rest: dict[tuple[str, str], list[Token]] = {}
+    for k, tok in after.sources.items():
+        if k in before.sources:
+            continue
+        name, year, rest = tok.extra
+        first_by_name.setdefault(name, tok)
+        by_year_rest.setdefault((year, rest), []).append(tok)
     for k, tok in before.sources.items():
         if k in after.sources:
             continue
         name, year, rest = tok.extra
-        partner = next((n for n in new_src if n.extra[0] == name), None)
+        partner = first_by_name.get(name)
         if partner is None:
             partner = next(
-                (n for n in new_src if n.extra[1] == year and n.extra[2] == rest
-                 and _similar(n.extra[0], name) >= SIMILAR_RATIO),
+                (n for n in by_year_rest.get((year, rest), ())
+                 if _similar(n.extra[0], name) >= SIMILAR_RATIO),
                 None,
             )
         if partner is not None:

@@ -3,7 +3,7 @@
 
 [[skill]]
 name = "example-writing-skill"
-repo = "https://github.com/dev-yoshitani/scholarship-writing-workflow"
+# Local example only. Set source to your own checkout before locking this skill.
 source = "${SKILL_SRC_ROOT}/scholarship-writing-workflow"
 skill_dir = "package/payload/.agents/skills/japanese-scholarship-writing"
 install = "installer"

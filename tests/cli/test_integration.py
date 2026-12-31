@@ -54,6 +54,8 @@ def test_three_skill_profiles_exist_and_match_registry_and_lock() -> None:
         )
 
     for entry in skills:
+        if entry["name"] == "example-writing-skill":
+            assert not entry.get("repo"), "The local example must not advertise a remote"
         profile_name = entry["profile"]
         profile_path = REPO_ROOT / "profiles" / f"{profile_name}.toml"
         assert profile_path.is_file(), f"Missing profile: {profile_path}"

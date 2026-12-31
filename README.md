@@ -179,6 +179,7 @@ antigravity = "~/.gemini/config/skills"  # 空欄 "" にすると同期対象か
 ### スキル管理方式
 
 - 公開リポジトリの `registry.toml` / `registry.lock.toml` は最小の公開サンプル（`example-writing-skill` の 1 件）です。
+  この例は手元のスキルを参照します。利用する際は、外部の registry ファイルに例をコピーし、`source` と `skill_dir` を手元の配置に合わせてください。
 - 非公開・外部ドメインのスキルは、リポジトリ外の registry ファイルを `--registry <path>`（または環境変数 `AGENT_CORE_REGISTRY`）、lock ファイルを `--lock <path>` で指定して登録・固定します。公開リポジトリに個人用のスキル登録を追加しないでください。
 - 導入方式は `copy`（バックアップ付きで同期）・`installer`（案内のみ）・`manual`（案内のみ）の 3 種類です。`installer` / `manual` 方式のスキルは、`skills sync` を実行してもファイルを書き換えず、lock 済みコミットと案内手順だけを表示します。
 - 採用バージョン・コミット・内容ハッシュの正本は、使用している registry に対応する `registry.lock.toml` です。
